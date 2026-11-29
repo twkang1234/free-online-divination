@@ -14,10 +14,36 @@ function forgetTiming(){forgetReading();timing=null;active=null;$('layers').repl
 function forget(){forgetReading();$('reading-panel').hidden=true;chart=null;birth=null;timing=null;selected=null;active=null;$('workspace').hidden=true;for(const id of ['grid','palace-detail','layers','timing-detail'])$(id).replaceChildren();ts('')}
 function invalidate(){abort();stopRequest();forget();$('target').reset();say('出生資料已變更，請重新排盤。')}
 function birthInput(){return {calendar:$('calendar').value,date:$('date').value,timeIndex:Number($('time').value),gender:$('gender').value,dayDivide:$('divide').value,...($('calendar').value==='lunar'?{isLeapMonth:$('leap').checked}:{})}}
-function leapSync(){$('leap').disabled=$('calendar').value!=='lunar';if($('leap').disabled)$('leap').checked=false}
-$('birth').addEventListener('input',()=>{leapSync();invalidate()});$('target').addEventListener('input',()=>{abort();forgetTiming();ts('查詢資料已變更，請重新查詢。')});
+// Native date selectors: presentation only; calendar conversion and validation remain on the server.
+const yearSelect=$('birthYear'),monthSelect=$('birthMonth'),daySelect=$('birthDay'),otherYear=$('birthOtherYear');
+function fillDateParts(select,min,max,keep=''){
+ select.replaceChildren(new Option('請選擇',''));
+ for(let n=min;n<=max;n++)select.append(new Option(String(n),String(n)));
+ select.value=String(keep);if(!select.value)select.value='';
+}
+fillDateParts(yearSelect,1900,2100);yearSelect.append(new Option('其他年份','other'));
+fillDateParts(monthSelect,1,12);fillDateParts(daySelect,1,31);
+function syncBirthDate(){
+ const lunar=$('calendar').value==='lunar',other=yearSelect.value==='other';
+ $('solarModeBtn').setAttribute('aria-pressed',String(!lunar));$('lunarModeBtn').setAttribute('aria-pressed',String(lunar));
+ $('lunarDateOptions').hidden=!lunar;$('leap').disabled=!lunar;if(!lunar)$('leap').checked=false;
+ $('birthOtherYearWrap').hidden=!other;otherYear.disabled=!other;otherYear.required=other;if(!other)otherYear.value='';
+ const rawYear=other?otherYear.value:yearSelect.value,y=Number(rawYear),m=Number(monthSelect.value),validYear=/^[0-9]{1,4}$/.test(rawYear)&&y>=1&&y<=9999&&(!other||rawYear.length===4);
+ otherYear.setCustomValidity(other&&rawYear&&!validYear?'請輸入有效的四位西元年份。':'');
+ const max=lunar?30:(validYear&&m>=1&&m<=12?new Date(Date.UTC(2000,m,0)).getUTCDate():31);
+ let limit=max;if(!lunar&&validYear&&m===2)limit=y%4===0&&(y%100!==0||y%400===0)?29:28;
+ const previous=daySelect.value;if(daySelect.options.length!==limit+1)fillDateParts(daySelect,1,limit,Number(previous)<=limit?previous:'');
+ const d=Number(daySelect.value);$('date').value=validYear&&m>=1&&m<=12&&d>=1&&d<=limit?`${String(y).padStart(4,'0')}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`:'';
+}
+function leapSync(){syncBirthDate()}
+for(const [id,mode] of [['solarModeBtn','solar'],['lunarModeBtn','lunar']])$(id).addEventListener('click',()=>{if($('calendar').value===mode)return;$('calendar').value=mode;syncBirthDate();invalidate()});
+$('birth').addEventListener('input',()=>{syncBirthDate();invalidate()});
+// Native selects also emit change; sync the hidden payload even where input is not emitted.
+$('birth').addEventListener('change',()=>{syncBirthDate();invalidate()});
+syncBirthDate();
+$('target').addEventListener('input',()=>{abort();forgetTiming();ts('查詢資料已變更，請重新查詢。')});
 $('cancel').addEventListener('click',()=>{abort();say('已停止等待回應；可手動重試。');ts('已停止等待回應。');if($('reading-status').textContent==='正在生成解讀…')rs('已停止等待回應。')});
-function clearAll(){abort();stopRequest();forget();$('birth').reset();$('target').reset();leapSync();say('資料已清除。')}
+function clearAll(){abort();stopRequest();forget();$('birth').reset();$('target').reset();$('birthAdvanced').open=false;leapSync();say('資料已清除。')}
 $('clear').addEventListener('click',clearAll);window.addEventListener('pagehide',clearAll);window.addEventListener('pageshow',e=>{if(e.persisted)clearAll()});
 const errors={INVALID_INPUT:'輸入格式不正確。',OUT_OF_RANGE:'原核心拒絕出生日期或閏月。',RATE_LIMIT:'服務請求過於頻繁，請稍後手動重試。',BUSY:'運算忙碌，請手動重試。',TIMEOUT:'運算逾時，請手動重試。',OUTPUT_LIMIT:'回傳超限。',RESOURCE_LIMIT:'資源超限。',UNAUTHORIZED:'服務未授權，請稍後重試。',FORBIDDEN:'請求未獲允許。',INTERNAL:'運算失敗，請手動重試。'};
 // HTTP transport: dedicated Cloudflare Worker (proposed URL; not deployed), no credentials, no browser core.
@@ -42,7 +68,7 @@ async function request(path,payload,apply,onError){
  finally{clearTimeout(timer);if(seq===serial){pending=null;ctrl=null;busy(false)}}
 }
 
-$('birth').addEventListener('submit',e=>{e.preventDefault();if(ctrl||!$('birth').reportValidity())return;forget();const b=birthInput();say('正在排盤…');request('/api/chart',{schema:'DH-13B-chart-input-1',birth:b},o=>{if(o.schema!=='DH-13B-response-1'||!o.chart||o.chart.palaces.length!==12)throw Error();chart=o.chart;birth=b;selected=chart.palaces.find(p=>p.name==='命宮').branch;$('workspace').hidden=false;$('reading-panel').hidden=false;renderChart();say('本命排盤完成。')},say)});
+$('birth').addEventListener('submit',e=>{e.preventDefault();syncBirthDate();if(ctrl||!$('birth').reportValidity()||!$('date').value)return;forget();const b=birthInput();say('正在排盤…');request('/api/chart',{schema:'DH-13B-chart-input-1',birth:b},o=>{if(o.schema!=='DH-13B-response-1'||!o.chart||o.chart.palaces.length!==12)throw Error();chart=o.chart;birth=b;selected=chart.palaces.find(p=>p.name==='命宮').branch;$('workspace').hidden=false;$('reading-panel').hidden=false;renderChart();say('本命排盤完成。')},say)});
 $('target').addEventListener('submit',e=>{e.preventDefault();if(ctrl||!chart||!$('target').reportValidity())return;forgetTiming();ts('正在查詢運限…');request('/api/timing',{schema:'DH-13C-timing-input-1',birth,target:{date:$('target-date').value,timeIndex:Number($('target-time').value)}},o=>{if(o.schema!=='DH-13C-timing-1')throw Error();if(o.status==='rejected'){ts('原核心拒絕查詢：'+o.reason);return}if(!o.chart||o.chart.chartId!==chart.chartId||!o.timing)throw Error();timing=o.timing;active=timing.periods[0]?.id||null;renderLayers();renderChart();const q=timing.queries[0];ts(`查詢完成・虛歲 ${q.nominalAge}・有效國曆 ${q.query.effectiveDate} ${times[q.query.effectiveTimeIndex]}`)},ts)});
 function starNode(s){const n=el('span',s.name+(s.brightnessStatus==='defined'?' '+s.brightness:'')+(s.mutagen?' '+s.mutagen:''),'star '+(s.array==='major'?'major':''));n.dataset.starId=s.id;n.dataset.brightness=s.brightness??'';n.dataset.brightnessStatus=s.brightnessStatus;n.title=`${s.id}・${s.brightnessStatus==='defined'?'原亮度 '+s.brightness:'亮度未提供'}`;return n}
 function currentPeriod(){return timing?.periods.find(p=>p.id===active)}

@@ -323,7 +323,28 @@ html[data-theme="light"] .dh-unified-tools>a.dh-nav-current{
 #ziwei-local .chapter-nav button[aria-pressed=true]{border:2px solid var(--gold)}
 #ziwei-local .claim-button{display:block;margin:6px 0;text-align:left}
 #ziwei-local .claim-detail,#ziwei-local .source-index{min-width:0;overflow-wrap:anywhere}
-#ziwei-local{--panel:#171325;--cell:#241c35;--line:#5e4778;--gold:#e6ccff;--fg:#f1eafa;--muted:#bfaed0;--focus:#a8deff;color:var(--fg);font:16px/1.55 system-ui,sans-serif}#ziwei-local .workspace{margin-top:18px}#ziwei-local .palace[aria-pressed=true]{background:#392750}#ziwei-local .reading-limit{background:#241c35}#ziwei-local input:not([type=checkbox]),#ziwei-local select,#ziwei-local .center{background:#110d1b}#ziwei-local [hidden]{display:none!important}#ziwei-local .panel{margin-bottom:12px}#ziwei-local button.secondary,#ziwei-local .layer{background:#312544}</style></head>
+#ziwei-local{--panel:#171325;--cell:#241c35;--line:#5e4778;--gold:#e6ccff;--fg:#f1eafa;--muted:#bfaed0;--focus:#a8deff;color:var(--fg);font:16px/1.55 system-ui,sans-serif}#ziwei-local .workspace{margin-top:18px}#ziwei-local .palace[aria-pressed=true]{background:#392750}#ziwei-local .reading-limit{background:#241c35}#ziwei-local input:not([type=checkbox]),#ziwei-local select,#ziwei-local .center{background:#110d1b}#ziwei-local [hidden]{display:none!important}#ziwei-local .panel{margin-bottom:12px}#ziwei-local button.secondary,#ziwei-local .layer{background:#312544}</style>
+<style id="ziwei-birth-form-ui">
+#ziwei-local .birth-fields{display:grid;grid-template-columns:minmax(0,2.35fr) minmax(0,1fr);gap:14px 20px;align-items:end}
+#ziwei-local .birth-date-field{min-width:0;align-self:end}
+#ziwei-local .birth-date-heading{display:flex;align-items:center;gap:15px;margin-bottom:8px;color:var(--muted);font-size:15px}
+#ziwei-local .calendar-mode-switch{display:inline-flex;padding:3px;gap:3px;border:1px solid var(--line);border-radius:10px;background:#110d1b}
+#ziwei-local .calendar-mode-switch button{min-height:38px;padding:6px 19px;border:1px solid transparent;border-radius:7px;background:transparent;color:var(--muted);font-weight:600}
+#ziwei-local .calendar-mode-switch button[aria-pressed="true"]{background:#392750;border-color:#82659f;color:var(--gold)}
+#ziwei-local .birth-date-direct{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr) minmax(0,1fr);gap:10px}
+#ziwei-local .date-part{display:flex;align-items:center;gap:7px;min-width:0;color:var(--muted);font-size:14px}
+#ziwei-local .date-part select{min-width:0;flex:1;width:0;border-radius:9px;min-height:46px;padding:8px 12px}
+#ziwei-local .birth-gender select,#ziwei-local .birth-time select{min-height:46px;border-radius:9px;padding:8px 12px}
+#ziwei-local #birthOtherYearWrap{margin-top:8px;max-width:260px}
+#ziwei-local .lunar-leap{min-height:32px;margin-top:4px;gap:8px;align-items:center}
+#ziwei-local .birth-advanced{min-width:0;border:1px solid var(--line);border-radius:10px;background:#110d1b;align-self:start;margin-top:28px}
+#ziwei-local .birth-advanced summary{display:flex;align-items:center;justify-content:space-between;gap:8px;list-style:none;cursor:pointer;padding:10px 13px;min-height:44px;color:var(--muted);font-size:15px;font-weight:650}
+#ziwei-local .birth-advanced summary::-webkit-details-marker{display:none}
+#ziwei-local .birth-advanced summary::after{content:"+";color:var(--gold);font-size:21px;line-height:1}
+#ziwei-local .birth-advanced[open] summary::after{content:"−"}
+#ziwei-local .birth-advanced-body{padding:0 13px 13px}
+@media(max-width:760px){#ziwei-local .birth-fields{grid-template-columns:1fr;gap:12px}#ziwei-local .birth-advanced{margin-top:0}#ziwei-local .birth-date-direct{gap:6px;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) minmax(0,1fr)}#ziwei-local .date-part{gap:4px}#ziwei-local .date-part select{padding:7px 5px}#ziwei-local .calendar-mode-switch button{padding:6px 15px}}
+</style></head>
 <body>
 <header class="page-topbar">
 <div class="topbar-left">
@@ -377,7 +398,23 @@ html[data-theme="light"] .dh-unified-tools>a.dh-nav-current{
 </div>
 <div class="engine-chip"><i></i><span>TWELVE PALACES READY</span></div>
 </header>
-<section aria-label="紫微斗數排盤工具" class="core" id="ziwei-local"><section aria-labelledby="birth-title" class="panel"><h2 id="birth-title">01　出生資料</h2><form autocomplete="off" id="birth"><div class="fields"><label>曆法<select id="calendar"><option value="solar">國曆</option><option value="lunar">農曆</option></select></label><label>出生年月日（YYYY-M-D）<input id="date" inputmode="numeric" maxlength="10" pattern="[0-9]{4}-[0-9]{1,2}-[0-9]{1,2}" placeholder="例如 2000-1-1" required=""/></label><label>出生時辰<select id="time" required=""></select></label><label>排盤性別<select id="gender" required=""><option value="">請選擇</option><option>男</option><option>女</option></select></label><label>晚子日界<select id="divide"><option value="forward">晚子進次日</option><option value="current">晚子留當日</option></select></label><label class="check"><input disabled="" id="leap" type="checkbox"/>農曆閏月</label></div><div class="actions"><button id="cast" type="submit">開始排盤</button><button class="secondary" disabled="" id="cancel" type="button">取消運算</button><button class="secondary" id="clear" type="button">清除資料</button></div></form><p class="note">不支援未知時辰推估、出生地或真太陽時；不自動換曆。日期有效性由原核心核對。</p></section><p aria-live="polite" id="status" role="status">請輸入出生資料。</p><div class="workspace" hidden="" id="workspace"><section aria-labelledby="chart-title" class="panel chart-panel"><h2 id="chart-title">02　十二宮本命盤</h2><p class="note">點選宮位查看三方四正與四化來源。亮度未提供不代表吉凶。</p><div aria-label="十二宮命盤，可局部捲動" class="chart-scroll" role="region" tabindex="0"><div class="chart" id="grid"></div></div><div aria-live="polite" class="detail" id="palace-detail"></div></section><aside class="panel"><h2>03　指定日期運限</h2><form autocomplete="off" id="target"><label>查詢國曆日期（YYYY-M-D）<input id="target-date" maxlength="10" pattern="[0-9]{4}-[0-9]{1,2}-[0-9]{1,2}" placeholder="例如 2026-11-28" required=""/></label><label>查詢時辰<select id="target-time" required=""></select></label><button id="query" type="submit">查詢運限</button></form><p class="note" id="timing-status" role="status"></p><div class="layers" id="layers"></div><div id="timing-detail"></div><p class="note">解讀使用上方指定日期，亦可選擇僅閱讀本命。</p></aside></div><section aria-labelledby="reading-title" class="panel reading-panel" hidden="" id="reading-panel"><h2 id="reading-title">04　站內專業解讀</h2><p class="note">原核心條件式閱讀，非確定性吉凶預測。每次選擇一題，須填寫上方查詢日期與時辰；僅本命模式也須核對有效日期。</p><form id="reading-form"><div class="fields"><label>解讀題型<select id="topic" required=""></select></label><label>閱讀範圍<select id="mode"><option value="natal-and-timing">本命＋指定日期運限</option><option value="natal-only">僅本命</option></select></label></div><div class="actions"><button id="read" type="submit">查看專業解讀</button><button class="secondary" disabled="" id="read-cancel" type="button">取消運算</button></div></form><p aria-live="polite" id="reading-status" role="status"></p><div id="reading-result"></div></section><p class="note">出生日期、時辰、性別及查詢設定將透過 HTTPS 傳送至本站運算服務，以完成排盤及解讀；不須會員登入、不扣點。每次選擇一個題型及一個查詢日期。免費服務可能受主機資源限制，取消操作只會停止等待回應。未提供的五行局、命盤中央命主身主及完整大限表不另行推算。</p></section>
+<section aria-label="紫微斗數排盤工具" class="core" id="ziwei-local"><section aria-labelledby="birth-title" class="panel"><h2 id="birth-title">01　出生資料</h2><form autocomplete="off" id="birth"><div class="birth-fields">
+  <div class="birth-date-field">
+    <div class="birth-date-heading"><span>出生日期</span><div class="calendar-mode-switch" role="group" aria-label="出生日期曆法"><button type="button" id="solarModeBtn" aria-pressed="true">國曆</button><button type="button" id="lunarModeBtn" aria-pressed="false">農曆</button></div></div>
+    <select id="calendar" hidden aria-hidden="true" tabindex="-1"><option value="solar">國曆</option><option value="lunar">農曆</option></select>
+    <div class="birth-date-direct" role="group" aria-label="出生年月日">
+      <div class="date-part year-part"><select id="birthYear" aria-label="出生年份" required><option value="">請選擇</option></select><span>年</span></div>
+      <div class="date-part"><select id="birthMonth" aria-label="出生月份" required><option value="">請選擇</option></select><span>月</span></div>
+      <div class="date-part"><select id="birthDay" aria-label="出生日期" required><option value="">請選擇</option></select><span>日</span></div>
+    </div>
+    <label id="birthOtherYearWrap" hidden>其他年份（西元）<input id="birthOtherYear" type="text" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" placeholder="例如 1899" disabled></label>
+    <input id="date" type="hidden" value="">
+    <div id="lunarDateOptions" hidden><label class="check lunar-leap"><input disabled id="leap" type="checkbox">農曆閏月</label></div>
+  </div>
+  <label class="birth-gender" for="gender">性別<select id="gender" required><option value="">請選擇</option><option>男</option><option>女</option></select></label>
+  <label class="birth-time" for="time">出生時辰<select id="time" required></select></label>
+  <details class="birth-advanced" id="birthAdvanced"><summary>進階設定</summary><div class="birth-advanced-body"><label for="divide">晚子時換日<select id="divide"><option value="forward">23:00 起算次日</option><option value="current">23:00 後仍算當日</option></select></label></div></details>
+</div><div class="actions"><button id="cast" type="submit">開始排盤</button><button class="secondary" disabled="" id="cancel" type="button">取消運算</button><button class="secondary" id="clear" type="button">清除資料</button></div></form><p class="note">不支援未知時辰推估、出生地或真太陽時；不自動換曆。日期有效性由原核心核對。</p></section><p aria-live="polite" id="status" role="status">請輸入出生資料。</p><div class="workspace" hidden="" id="workspace"><section aria-labelledby="chart-title" class="panel chart-panel"><h2 id="chart-title">02　十二宮本命盤</h2><p class="note">點選宮位查看三方四正與四化來源。亮度未提供不代表吉凶。</p><div aria-label="十二宮命盤，可局部捲動" class="chart-scroll" role="region" tabindex="0"><div class="chart" id="grid"></div></div><div aria-live="polite" class="detail" id="palace-detail"></div></section><aside class="panel"><h2>03　指定日期運限</h2><form autocomplete="off" id="target"><label>查詢國曆日期（YYYY-M-D）<input id="target-date" maxlength="10" pattern="[0-9]{4}-[0-9]{1,2}-[0-9]{1,2}" placeholder="例如 2026-11-28" required=""/></label><label>查詢時辰<select id="target-time" required=""></select></label><button id="query" type="submit">查詢運限</button></form><p class="note" id="timing-status" role="status"></p><div class="layers" id="layers"></div><div id="timing-detail"></div><p class="note">解讀使用上方指定日期，亦可選擇僅閱讀本命。</p></aside></div><section aria-labelledby="reading-title" class="panel reading-panel" hidden="" id="reading-panel"><h2 id="reading-title">04　站內專業解讀</h2><p class="note">原核心條件式閱讀，非確定性吉凶預測。每次選擇一題，須填寫上方查詢日期與時辰；僅本命模式也須核對有效日期。</p><form id="reading-form"><div class="fields"><label>解讀題型<select id="topic" required=""></select></label><label>閱讀範圍<select id="mode"><option value="natal-and-timing">本命＋指定日期運限</option><option value="natal-only">僅本命</option></select></label></div><div class="actions"><button id="read" type="submit">查看專業解讀</button><button class="secondary" disabled="" id="read-cancel" type="button">取消運算</button></div></form><p aria-live="polite" id="reading-status" role="status"></p><div id="reading-result"></div></section><p class="note">出生日期、時辰、性別及查詢設定將透過 HTTPS 傳送至本站運算服務，以完成排盤及解讀；不須會員登入、不扣點。每次選擇一個題型及一個查詢日期。免費服務可能受主機資源限制，取消操作只會停止等待回應。未提供的五行局、命盤中央命主身主及完整大限表不另行推算。</p></section>
 </section>
 <main class="ziwei-seo">
 <section class="seo-section" id="about-ziwei">
@@ -634,5 +671,5 @@ html[data-theme="light"] .dh-unified-tools>a.dh-nav-current{
     });
   </script>
 
-<script src="./ziwei-core.js"></script></body>
+<script src="./ziwei-core.js?v=20261129-birth-ui1"></script></body>
 </html>
