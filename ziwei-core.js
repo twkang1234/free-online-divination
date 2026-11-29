@@ -1,107 +1,84 @@
-(() => {
-  "use strict";
+/* Stage 16-B: public UI only. No local astrology engine. */
+'use strict';
+const $=id=>document.getElementById(id), el=(tag,txt,cls)=>{const e=document.createElement(tag);if(txt!==undefined)e.textContent=txt;if(cls)e.className=cls;return e};
+const times=['早子 00:00–00:59','丑 01:00–02:59','寅 03:00–04:59','卯 05:00–06:59','辰 07:00–08:59','巳 09:00–10:59','午 11:00–12:59','未 13:00–14:59','申 15:00–16:59','酉 17:00–18:59','戌 19:00–20:59','亥 21:00–22:59','晚子 23:00–23:59'];
+for(const id of ['time','target-time']){const s=$(id);s.append(new Option('請選擇',''));times.forEach((t,i)=>s.append(new Option(t,String(i))))}
+const positions=['巳','午','未','申','辰',null,null,'酉','卯',null,null,'戌','寅','丑','子','亥'];const layerNames={decadal:'大限',childhood:'童限',age:'小限',yearly:'流年',monthly:'流月',daily:'流日',hourly:'流時'};
+const reasonLabels={'mutually-exclusive-major-layer':'與大限／童限互斥','outOfEngineRange':'超出核心適用範圍'};
+const palaceNames={life:'命宮',siblings:'兄弟',spouse:'夫妻',children:'子女',wealth:'財帛',health:'疾厄',travel:'遷移',friends:'僕役',career:'官祿',property:'田宅',fortune:'福德',parents:'父母'};
+let serial=0,ctrl=null,chart=null,birth=null,timing=null,selected=null,active=null;
+const say=(t)=>{$('status').textContent=t}; const ts=t=>{$('timing-status').textContent=t};
+function busy(v){$('cast').disabled=v;$('query').disabled=v;$('cancel').disabled=!v;$('read').disabled=v;$('read-cancel').disabled=!v}
+function abort(){serial++;if(ctrl){ctrl.abort();if($('status').textContent==='正在排盤…')say('已停止等待回應；可手動重試。');if($('timing-status').textContent==='正在查詢運限…')ts('已停止等待回應；可手動重試。');if($('reading-status').textContent==='正在生成解讀…')rs('已停止等待回應；可手動重試。')}ctrl=null;busy(false)}
+function forgetTiming(){forgetReading();timing=null;active=null;$('layers').replaceChildren();$('timing-detail').replaceChildren();ts('');if(chart)renderChart()}
+function forget(){forgetReading();$('reading-panel').hidden=true;chart=null;birth=null;timing=null;selected=null;active=null;$('workspace').hidden=true;for(const id of ['grid','palace-detail','layers','timing-detail'])$(id).replaceChildren();ts('')}
+function invalidate(){abort();stopRequest();forget();$('target').reset();say('出生資料已變更，請重新排盤。')}
+function birthInput(){return {calendar:$('calendar').value,date:$('date').value,timeIndex:Number($('time').value),gender:$('gender').value,dayDivide:$('divide').value,...($('calendar').value==='lunar'?{isLeapMonth:$('leap').checked}:{})}}
+function leapSync(){$('leap').disabled=$('calendar').value!=='lunar';if($('leap').disabled)$('leap').checked=false}
+$('birth').addEventListener('input',()=>{leapSync();invalidate()});$('target').addEventListener('input',()=>{abort();forgetTiming();ts('查詢資料已變更，請重新查詢。')});
+$('cancel').addEventListener('click',()=>{abort();say('已停止等待回應；可手動重試。');ts('已停止等待回應。');if($('reading-status').textContent==='正在生成解讀…')rs('已停止等待回應。')});
+function clearAll(){abort();stopRequest();forget();$('birth').reset();$('target').reset();leapSync();say('資料已清除。')}
+$('clear').addEventListener('click',clearAll);window.addEventListener('pagehide',clearAll);window.addEventListener('pageshow',e=>{if(e.persisted)clearAll()});
+const errors={INVALID_INPUT:'輸入格式不正確。',OUT_OF_RANGE:'原核心拒絕出生日期或閏月。',RATE_LIMIT:'服務請求過於頻繁，請稍後手動重試。',BUSY:'運算忙碌，請手動重試。',TIMEOUT:'運算逾時，請手動重試。',OUTPUT_LIMIT:'回傳超限。',RESOURCE_LIMIT:'資源超限。',UNAUTHORIZED:'服務未授權，請稍後重試。',FORBIDDEN:'請求未獲允許。',INTERNAL:'運算失敗，請手動重試。'};
+// HTTP transport: dedicated Cloudflare Worker (proposed URL; not deployed), no credentials, no browser core.
+const API_BASE='https://ziwei-api.ezgocpu.workers.dev';
+let pending=null;
+function stopRequest(){if(pending){const p=pending;pending=null;clearTimeout(p.timer);p.controller.abort();}}
+async function readBounded(response,max){
+ const declared=response.headers.get('content-length');if(declared!==null&&Number(declared)>max){await response.body?.cancel();throw Error('OUTPUT_LIMIT')}
+ if(!response.body)throw Error('INTERNAL');const reader=response.body.getReader(),decoder=new TextDecoder('utf-8',{fatal:true});let count=0,parts=[];
+ try{for(;;){const {done,value}=await reader.read();if(done)break;count+=value.byteLength;if(count>max){await reader.cancel();throw Error('OUTPUT_LIMIT')}parts.push(decoder.decode(value,{stream:true}));}parts.push(decoder.decode());return JSON.parse(parts.join(''));}finally{reader.releaseLock()}
+}
+async function request(path,payload,apply,onError){
+ if(ctrl)return;const seq=++serial,controller=new AbortController();let expired=false;
+ const timer=setTimeout(()=>{expired=true;controller.abort()},45000);pending={controller,timer};ctrl={abort:stopRequest};busy(true);
+ try{
+  const route=path.split('/').pop();if(!['chart','timing','article'].includes(route))throw Error('INVALID_INPUT');
+  const response=await fetch(API_BASE+'/api/ziwei/'+route,{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify(payload),credentials:'omit',cache:'no-store',redirect:'error',signal:controller.signal});
+  if(seq!==serial)return;if(!/^application\/json(?:\s*;|$)/i.test(response.headers.get('content-type')||''))throw Error('INTERNAL');
+  const o=await readBounded(response,4194304);if(seq!==serial)return;
+  if(!response.ok)throw Error(typeof o?.error==='string'&&Object.hasOwn(errors,o.error)?o.error:'INTERNAL');apply(o);
+ }catch(e){if(seq===serial)onError(errors[expired?'TIMEOUT':e.message]||'無法完成線上運算，請手動重試。');}
+ finally{clearTimeout(timer);if(seq===serial){pending=null;ctrl=null;busy(false)}}
+}
 
-  function pad(n) {
-    return String(n).padStart(2, "0");
-  }
+$('birth').addEventListener('submit',e=>{e.preventDefault();if(ctrl||!$('birth').reportValidity())return;forget();const b=birthInput();say('正在排盤…');request('/api/chart',{schema:'DH-13B-chart-input-1',birth:b},o=>{if(o.schema!=='DH-13B-response-1'||!o.chart||o.chart.palaces.length!==12)throw Error();chart=o.chart;birth=b;selected=chart.palaces.find(p=>p.name==='命宮').branch;$('workspace').hidden=false;$('reading-panel').hidden=false;renderChart();say('本命排盤完成。')},say)});
+$('target').addEventListener('submit',e=>{e.preventDefault();if(ctrl||!chart||!$('target').reportValidity())return;forgetTiming();ts('正在查詢運限…');request('/api/timing',{schema:'DH-13C-timing-input-1',birth,target:{date:$('target-date').value,timeIndex:Number($('target-time').value)}},o=>{if(o.schema!=='DH-13C-timing-1')throw Error();if(o.status==='rejected'){ts('原核心拒絕查詢：'+o.reason);return}if(!o.chart||o.chart.chartId!==chart.chartId||!o.timing)throw Error();timing=o.timing;active=timing.periods[0]?.id||null;renderLayers();renderChart();const q=timing.queries[0];ts(`查詢完成・虛歲 ${q.nominalAge}・有效國曆 ${q.query.effectiveDate} ${times[q.query.effectiveTimeIndex]}`)},ts)});
+function starNode(s){const n=el('span',s.name+(s.brightnessStatus==='defined'?' '+s.brightness:'')+(s.mutagen?' '+s.mutagen:''),'star '+(s.array==='major'?'major':''));n.dataset.starId=s.id;n.dataset.brightness=s.brightness??'';n.dataset.brightnessStatus=s.brightnessStatus;n.title=`${s.id}・${s.brightnessStatus==='defined'?'原亮度 '+s.brightness:'亮度未提供'}`;return n}
+function currentPeriod(){return timing?.periods.find(p=>p.id===active)}
+function renderChart(){if(!chart)return;const g=$('grid'),focus=document.activeElement?.dataset?.branch;g.replaceChildren();const by=new Map(chart.palaces.map(p=>[p.branch,p]));const rel=by.get(selected)?.relations.four||[];const period=currentPeriod();positions.forEach((branch,i)=>{if(!branch)return;const p=by.get(branch),b=el('button',undefined,'palace');b.type='button';b.dataset.branch=branch;b.dataset.stem=p.stem;b.dataset.empty=String(p.isEmpty);b.dataset.body=String(p.isBodyPalace);b.dataset.original=String(p.isOriginalPalace);b.classList.add(`pos-${i}`);b.setAttribute('aria-pressed',String(branch===selected));if(branch!==selected&&rel.includes(branch))b.classList.add('related');b.append(el('strong',`${p.name}・${p.stem}${branch}${p.isBodyPalace?'・身宮':''}`));const stars=el('div',undefined,'stars');p.nativeStars.forEach(s=>stars.append(starNode(s)));b.append(stars);if(p.isEmpty){const borrow=el('span','空宮（無本宮主星）','small');if(p.borrow.applies)borrow.append(document.createTextNode('；借 '+p.borrow.sourceBranch+' '+p.borrow.starRefs.map(x=>chart.palaces.flatMap(p=>p.nativeStars).find(s=>s.id===x.starId)?.name||x.starId).join('、')));b.append(borrow)}const be=chart.natalEdges.filter(e=>e.layer==='birth'&&e.targetBranch===branch);if(be.length)b.append(el('span',be.map(e=>`生年${e.kind} ${e.starName}`).join('；'),'edges'));if(period){const c=timing.contexts.find(c=>c.periodKey===active&&c.branch===branch);if(c)b.append(el('span',`${layerNames[period.layer]}宮位：${palaceNames[c.palaceId]||c.palaceId}`,'flows'));const flows=timing.flowStars.filter(s=>s.layer===period.layer&&s.branch===branch);if(flows.length){const f=el('div','流曜：','flows');flows.forEach(s=>{const t=el('span',s.name+' ','star');t.dataset.flowId=s.id;f.append(t)});b.append(f)}const te=timing.transformationEdges.filter(e=>e.layer===period.layer&&e.targetBranch===branch);if(te.length)b.append(el('span',te.map(e=>`${layerNames[period.layer]}${e.kind} ${e.starName}`).join('；'),'flows'))}b.addEventListener('click',()=>{selected=branch;renderChart()});g.append(b)});const c=el('div',undefined,'center');c.append(el('strong','本命十二宮'),el('span',`${birth.calendar==='solar'?'國曆':'農曆'} ${birth.date}${birth.isLeapMonth?'（閏月）':''}`),el('span',times[birth.timeIndex]+'・'+birth.gender),el('span',birth.dayDivide==='forward'?'晚子進次日':'晚子留當日'),el('span',`核心出生年 ${chart.birthYear}・年干 ${chart.birthStem}`),el('span','出生有效日期未投影','small'),el('span',`命宮 ${chart.palaces.find(p=>p.name==='命宮').branch}・身宮 ${chart.palaces.find(p=>p.isBodyPalace).branch}`));g.append(c);if(focus)g.querySelector(`[data-branch="${focus}"]`)?.focus();renderDetail()}
+function renderDetail(){const p=chart.palaces.find(p=>p.branch===selected),d=$('palace-detail');d.replaceChildren(el('h3',`${p.name} ${p.stem}${p.branch}｜原盤證據`),el('p','三方四正：'+p.relations.four.join('、')));for(const e of chart.natalEdges.filter(e=>e.sourceBranch===p.branch||e.targetBranch===p.branch)){const n=el('p',`${e.layer==='birth'?'生年':'宮干 '+e.sourceBranch} 化${e.kind} ${e.starName} → ${e.targetBranch} ${e.targetPalace}`,'edges');n.dataset.edgeId=e.id;d.append(n)}if(p.borrow.applies)d.append(el('p','借星來源：'+p.borrow.sourceBranch+'；原星不移宮。','small'))}
+function renderLayers(){const l=$('layers');l.replaceChildren();const q=timing.queries[0];for(const [k,label] of Object.entries(layerNames)){const p=timing.periods.find(p=>p.layer===k&&q.activePeriodKeys.includes(p.id));const u=q.unavailable.find(x=>x.layer===k);const b=el('button',p?`${label}・${p.center}`:`${label}・不可用`,'layer');b.type='button';b.dataset.layer=k;b.dataset.period=p?.id||'';b.disabled=!p;b.setAttribute('aria-pressed',String(p?.id===active));if(!p){b.title=u?.reason||'未提供';b.append(el('span',' '+(reasonLabels[u?.reason]||u?.reason||'未提供'),'small'));b.dataset.reason=u?.reason||''}else b.addEventListener('click',()=>{active=p.id;renderLayers();renderChart();l.querySelector(`[data-layer="${k}"]`)?.focus()});l.append(b)}const d=$('timing-detail');d.replaceChildren();const p=currentPeriod();if(p){d.append(el('h3',layerNames[p.layer]+' '+p.id),el('p',`中心 ${p.center}・干 ${p.stem}`));if(p.layer==='yearly')d.append(el('p','流年神煞：'+timing.cycles.map(x=>`${x.branch} ${x.name}`).join('、'),'small'))}}
 
-  function parseDateTime(value) {
-    const m = String(value || "").match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/);
-    if (!m) throw new Error("請輸入完整出生日期與時間");
-    return {
-      year: Number(m[1]),
-      month: Number(m[2]),
-      day: Number(m[3]),
-      hour: Number(m[4]),
-      minute: Number(m[5])
-    };
-  }
-
-  // iztro 的時辰序號：早子時 0 → 丑 1 → ... → 亥 11 → 晚子時 12
-  function hourToTimeIndex(hour) {
-    if (hour === 23) return 12;
-    if (hour === 0) return 0;
-    return Math.floor((hour + 1) / 2);
-  }
-
-  function dateString(input) {
-    return `${input.year}-${input.month}-${input.day}`;
-  }
-
-  function normalizeStars(stars) {
-    return (stars || []).map(s => ({
-      name: s.name || "",
-      type: s.type || "",
-      brightness: s.brightness || "",
-      mutagen: s.mutagen || "",
-      scope: s.scope || ""
-    }));
-  }
-
-  function normalizePalace(p, index) {
-    return {
-      index,
-      name: p.name || "",
-      isBodyPalace: !!p.isBodyPalace,
-      isOriginalPalace: !!p.isOriginalPalace,
-      heavenlyStem: p.heavenlyStem || "",
-      earthlyBranch: p.earthlyBranch || "",
-      majorStars: normalizeStars(p.majorStars),
-      minorStars: normalizeStars(p.minorStars),
-      adjectiveStars: normalizeStars(p.adjectiveStars),
-      changsheng12: p.changsheng12 || "",
-      boshi12: p.boshi12 || "",
-      jiangqian12: p.jiangqian12 || "",
-      suiqian12: p.suiqian12 || "",
-      decadal: p.decadal ? {
-        range: Array.isArray(p.decadal.range) ? p.decadal.range : [],
-        heavenlyStem: p.decadal.heavenlyStem || "",
-        earthlyBranch: p.decadal.earthlyBranch || ""
-      } : null,
-      ages: Array.isArray(p.ages) ? p.ages : []
-    };
-  }
-
-  function cast(options) {
-    if (!window.iztro || !iztro.astro || typeof iztro.astro.bySolar !== "function") {
-      throw new Error("紫微斗數排盤引擎尚未載入，請確認網路連線後重新整理頁面");
-    }
-
-    const input = parseDateTime(options.datetime);
-    const gender = String(options.gender) === "女" ? "女" : "男";
-    const timeIndex = hourToTimeIndex(input.hour);
-
-    const astrolabe = iztro.astro.bySolar(
-      dateString(input),
-      timeIndex,
-      gender,
-      true,
-      "zh-TW"
-    );
-
-    return {
-      input,
-      gender,
-      timeIndex,
-      solarDate: astrolabe.solarDate || dateString(input),
-      lunarDate: astrolabe.lunarDate || "",
-      chineseDate: astrolabe.chineseDate || "",
-      time: astrolabe.time || "",
-      timeRange: astrolabe.timeRange || "",
-      sign: astrolabe.sign || "",
-      zodiac: astrolabe.zodiac || "",
-      soulPalaceBranch: astrolabe.earthlyBranchOfSoulPalace || "",
-      bodyPalaceBranch: astrolabe.earthlyBranchOfBodyPalace || "",
-      soul: astrolabe.soul || "",
-      body: astrolabe.body || "",
-      fiveElementsClass: astrolabe.fiveElementsClass || "",
-      palaces: (astrolabe.palaces || []).map(normalizePalace)
-    };
-  }
-
-  window.ZiweiCore = Object.freeze({
-    cast,
-    hourToTimeIndex,
-    version: "1.0"
-  });
-})();
+const TOPICS=[{"id":"overall","title":"綜合命格與人生總覽","category":"overall","limits":"不能只由命宮或命無正曜判定人格與一生成敗","sections":[{"id":"orientation","title":"綜合命格與人生總覽：題旨與閱讀範圍"},{"id":"structure","title":"命宮實際結構、命身與命身主"},{"id":"reference","title":"命宮核准象義與適用限制"},{"id":"relations","title":"命身及財官遷、福德參照"},{"id":"modifiers","title":"命宮輔曜、四化與格局證據"},{"id":"timing","title":"指定日期的七層運限資料"},{"id":"synthesis","title":"命身、財官遷與福德的整體閱讀：綜合閱讀"},{"id":"sources","title":"原始依據及判讀限制"}]},{"id":"intent:relationship","title":"感情與婚姻","category":"life-intent","limits":"不能以一星判定不忠、離婚、配偶傷亡；古代妻妾制度不直接套用","sections":[{"id":"orientation","title":"感情與婚姻：題旨與閱讀範圍"},{"id":"structure","title":"夫妻宮實際結構"},{"id":"reference","title":"夫妻宮核准象義與適用限制"},{"id":"relations","title":"夫妻宮三方四正及題型補參"},{"id":"modifiers","title":"夫妻宮輔曜、四化與格局證據"},{"id":"timing","title":"指定日期的七層運限資料"},{"id":"synthesis","title":"關係需求、伴侶互動與承諾分工：綜合閱讀"},{"id":"sources","title":"原始依據及判讀限制"}]},{"id":"intent:career","title":"事業與職涯","category":"life-intent","limits":"不指定必然職業、升遷、失業或薪資；古代文武職非現代職缺分類","sections":[{"id":"orientation","title":"事業與職涯：題旨與閱讀範圍"},{"id":"structure","title":"官祿宮實際結構"},{"id":"reference","title":"官祿宮核准象義與適用限制"},{"id":"relations","title":"官祿宮三方四正及題型補參"},{"id":"modifiers","title":"官祿宮輔曜、四化與格局證據"},{"id":"timing","title":"指定日期的七層運限資料"},{"id":"synthesis","title":"職責、工作方式與職涯轉換：綜合閱讀"},{"id":"sources","title":"原始依據及判讀限制"}]},{"id":"intent:money","title":"財運與金錢觀","category":"life-intent","limits":"不保證報酬、身價或投資結果；與田宅資產及官祿收入背景分開","sections":[{"id":"orientation","title":"財運與金錢觀：題旨與閱讀範圍"},{"id":"structure","title":"財帛宮實際結構"},{"id":"reference","title":"財帛宮核准象義與適用限制"},{"id":"relations","title":"財帛宮三方四正及題型補參"},{"id":"modifiers","title":"財帛宮輔曜、四化與格局證據"},{"id":"timing","title":"指定日期的七層運限資料"},{"id":"synthesis","title":"求財方式、收入背景與資源配置：綜合閱讀"},{"id":"sources","title":"原始依據及判讀限制"}]},{"id":"intent:home","title":"居住與資產","category":"life-intent","limits":"不保證房價、房產數量或繼承權；須核實所有權、貸款與契約","sections":[{"id":"orientation","title":"居住與資產：題旨與閱讀範圍"},{"id":"structure","title":"田宅宮實際結構"},{"id":"reference","title":"田宅宮核准象義與適用限制"},{"id":"relations","title":"田宅宮三方四正及題型補參"},{"id":"modifiers","title":"田宅宮輔曜、四化與格局證據"},{"id":"timing","title":"指定日期的七層運限資料"},{"id":"synthesis","title":"居住安排、資產與家業管理：綜合閱讀"},{"id":"sources","title":"原始依據及判讀限制"}]},{"id":"intent:partnership","title":"合作與交友","category":"life-intent","limits":"不指控朋友背叛、犯罪或道德缺陷；古代主僕制度非現代平等合作","sections":[{"id":"orientation","title":"合作與交友：題旨與閱讀範圍"},{"id":"structure","title":"交友宮實際結構"},{"id":"reference","title":"交友宮核准象義與適用限制"},{"id":"relations","title":"交友宮三方四正及題型補參"},{"id":"modifiers","title":"交友宮輔曜、四化與格局證據"},{"id":"timing","title":"指定日期的七層運限資料"},{"id":"synthesis","title":"信任界線、協力分工與人際網絡：綜合閱讀"},{"id":"sources","title":"原始依據及判讀限制"}]},{"id":"intent:relocation","title":"外出與環境變動","category":"life-intent","limits":"不保證出國、移民資格或旅行安全；外部環境不等於自身性格","sections":[{"id":"orientation","title":"外出與環境變動：題旨與閱讀範圍"},{"id":"structure","title":"遷移宮實際結構"},{"id":"reference","title":"遷移宮核准象義與適用限制"},{"id":"relations","title":"遷移宮三方四正及題型補參"},{"id":"modifiers","title":"遷移宮輔曜、四化與格局證據"},{"id":"timing","title":"指定日期的七層運限資料"},{"id":"synthesis","title":"對外互動、環境適應與移居議題：綜合閱讀"},{"id":"sources","title":"原始依據及判讀限制"}]},{"id":"palace:life","title":"命宮完整解析","category":"palace","limits":"不能只由命宮或命無正曜判定人格與一生成敗","sections":[{"id":"orientation","title":"命宮完整解析：題旨與閱讀範圍"},{"id":"structure","title":"命宮實際結構"},{"id":"reference","title":"命宮核准象義與適用限制"},{"id":"relations","title":"命宮三方四正及題型補參"},{"id":"modifiers","title":"命宮輔曜、四化與格局證據"},{"id":"timing","title":"指定日期的七層運限資料"},{"id":"synthesis","title":"自我定位、處事方式、能力運用、人生方向：綜合閱讀"},{"id":"sources","title":"原始依據及判讀限制"}]},{"id":"palace:siblings","title":"兄弟宮完整解析","category":"palace","limits":"不推算手足人數、壽命或指控親屬；同輩協作不等於所有朋友","sections":[{"id":"orientation","title":"兄弟宮完整解析：題旨與閱讀範圍"},{"id":"structure","title":"兄弟宮實際結構"},{"id":"reference","title":"兄弟宮核准象義與適用限制"},{"id":"relations","title":"兄弟宮三方四正及題型補參"},{"id":"modifiers","title":"兄弟宮輔曜、四化與格局證據"},{"id":"timing","title":"指定日期的七層運限資料"},{"id":"synthesis","title":"手足相處、同輩支持、分工責任、資源往來：綜合閱讀"},{"id":"sources","title":"原始依據及判讀限制"}]},{"id":"palace:spouse","title":"夫妻宮完整解析","category":"palace","limits":"不能以一星判定不忠、離婚、配偶傷亡；古代妻妾制度不直接套用","sections":[{"id":"orientation","title":"夫妻宮完整解析：題旨與閱讀範圍"},{"id":"structure","title":"夫妻宮實際結構"},{"id":"reference","title":"夫妻宮核准象義與適用限制"},{"id":"relations","title":"夫妻宮三方四正及題型補參"},{"id":"modifiers","title":"夫妻宮輔曜、四化與格局證據"},{"id":"timing","title":"指定日期的七層運限資料"},{"id":"synthesis","title":"關係需求、伴侶互動、承諾與分工、磨合：綜合閱讀"},{"id":"sources","title":"原始依據及判讀限制"}]},{"id":"palace:children","title":"子女宮完整解析","category":"palace","limits":"不推算生育能力、性別、人數、流產或疾病；不把子女等同所有下屬","sections":[{"id":"orientation","title":"子女宮完整解析：題旨與閱讀範圍"},{"id":"structure","title":"子女宮實際結構"},{"id":"reference","title":"子女宮核准象義與適用限制"},{"id":"relations","title":"子女宮三方四正及題型補參"},{"id":"modifiers","title":"子女宮輔曜、四化與格局證據"},{"id":"timing","title":"指定日期的七層運限資料"},{"id":"synthesis","title":"親子溝通、教養責任、支持與界線、子女相關議題：綜合閱讀"},{"id":"sources","title":"原始依據及判讀限制"}]},{"id":"palace:wealth","title":"財帛宮完整解析","category":"palace","limits":"不保證報酬、身價或投資結果；與田宅資產及官祿收入背景分開","sections":[{"id":"orientation","title":"財帛宮完整解析：題旨與閱讀範圍"},{"id":"structure","title":"財帛宮實際結構"},{"id":"reference","title":"財帛宮核准象義與適用限制"},{"id":"relations","title":"財帛宮三方四正及題型補參"},{"id":"modifiers","title":"財帛宮輔曜、四化與格局證據"},{"id":"timing","title":"指定日期的七層運限資料"},{"id":"synthesis","title":"求財方式、收入來源、資源配置、財務管理：綜合閱讀"},{"id":"sources","title":"原始依據及判讀限制"}]},{"id":"palace:health","title":"疾厄宮完整解析","category":"palace","limits":"不診斷疾病、不預測傷亡或壽命；現實健康以醫療評估為準","sections":[{"id":"orientation","title":"疾厄宮完整解析：題旨與閱讀範圍"},{"id":"structure","title":"疾厄宮實際結構"},{"id":"reference","title":"疾厄宮核准象義與適用限制"},{"id":"relations","title":"疾厄宮三方四正及題型補參"},{"id":"modifiers","title":"疾厄宮輔曜、四化與格局證據"},{"id":"timing","title":"指定日期的七層運限資料"},{"id":"synthesis","title":"身體照護議題、日常作息、勞逸與負荷、傳統疾厄取象：綜合閱讀"},{"id":"sources","title":"原始依據及判讀限制"}]},{"id":"palace:travel","title":"遷移宮完整解析","category":"palace","limits":"不保證出國、移民資格或旅行安全；外部環境不等於自身性格","sections":[{"id":"orientation","title":"遷移宮完整解析：題旨與閱讀範圍"},{"id":"structure","title":"遷移宮實際結構"},{"id":"reference","title":"遷移宮核准象義與適用限制"},{"id":"relations","title":"遷移宮三方四正及題型補參"},{"id":"modifiers","title":"遷移宮輔曜、四化與格局證據"},{"id":"timing","title":"指定日期的七層運限資料"},{"id":"synthesis","title":"外地發展、對外互動、旅行移居、適應新環境：綜合閱讀"},{"id":"sources","title":"原始依據及判讀限制"}]},{"id":"palace:friends","title":"交友宮完整解析","category":"palace","limits":"不指控朋友背叛、犯罪或道德缺陷；古代主僕制度非現代平等合作","sections":[{"id":"orientation","title":"交友宮完整解析：題旨與閱讀範圍"},{"id":"structure","title":"交友宮實際結構"},{"id":"reference","title":"交友宮核准象義與適用限制"},{"id":"relations","title":"交友宮三方四正及題型補參"},{"id":"modifiers","title":"交友宮輔曜、四化與格局證據"},{"id":"timing","title":"指定日期的七層運限資料"},{"id":"synthesis","title":"人際網絡、合作分工、團隊管理、信任與界線：綜合閱讀"},{"id":"sources","title":"原始依據及判讀限制"}]},{"id":"palace:career","title":"官祿宮完整解析","category":"palace","limits":"不指定必然職業、升遷、失業或薪資；古代文武職非現代職缺分類","sections":[{"id":"orientation","title":"官祿宮完整解析：題旨與閱讀範圍"},{"id":"structure","title":"官祿宮實際結構"},{"id":"reference","title":"官祿宮核准象義與適用限制"},{"id":"relations","title":"官祿宮三方四正及題型補參"},{"id":"modifiers","title":"官祿宮輔曜、四化與格局證據"},{"id":"timing","title":"指定日期的七層運限資料"},{"id":"synthesis","title":"職業取向、職責與權限、工作方式、發展與轉換：綜合閱讀"},{"id":"sources","title":"原始依據及判讀限制"}]},{"id":"palace:property","title":"田宅宮完整解析","category":"palace","limits":"不保證房價、房產數量或繼承權；須核實所有權、貸款與契約","sections":[{"id":"orientation","title":"田宅宮完整解析：題旨與閱讀範圍"},{"id":"structure","title":"田宅宮實際結構"},{"id":"reference","title":"田宅宮核准象義與適用限制"},{"id":"relations","title":"田宅宮三方四正及題型補參"},{"id":"modifiers","title":"田宅宮輔曜、四化與格局證據"},{"id":"timing","title":"指定日期的七層運限資料"},{"id":"synthesis","title":"居住安排、房產持有、家業管理、空間變動：綜合閱讀"},{"id":"sources","title":"原始依據及判讀限制"}]},{"id":"palace:fortune","title":"福德宮完整解析","category":"palace","limits":"不做幸福分數、精神疾病診斷或壽命判定","sections":[{"id":"orientation","title":"福德宮完整解析：題旨與閱讀範圍"},{"id":"structure","title":"福德宮實際結構"},{"id":"reference","title":"福德宮核准象義與適用限制"},{"id":"relations","title":"福德宮三方四正及題型補參"},{"id":"modifiers","title":"福德宮輔曜、四化與格局證據"},{"id":"timing","title":"指定日期的七層運限資料"},{"id":"synthesis","title":"休閒享受、內在需求、價值取向、勞心與安適：綜合閱讀"},{"id":"sources","title":"原始依據及判讀限制"}]},{"id":"palace:parents","title":"父母宮完整解析","category":"palace","limits":"不預言父母死亡或刑克；古代日月父母象徵不強加性別角色","sections":[{"id":"orientation","title":"父母宮完整解析：題旨與閱讀範圍"},{"id":"structure","title":"父母宮實際結構"},{"id":"reference","title":"父母宮核准象義與適用限制"},{"id":"relations","title":"父母宮三方四正及題型補參"},{"id":"modifiers","title":"父母宮輔曜、四化與格局證據"},{"id":"timing","title":"指定日期的七層運限資料"},{"id":"synthesis","title":"照顧與支持、親子溝通、責任界線、長輩互動：綜合閱讀"},{"id":"sources","title":"原始依據及判讀限制"}]}];
+// 13-D: display-only integration. No new interpretation rules.
+const rs=t=>{$('reading-status').textContent=t};
+function forgetReading(){$('reading-result').replaceChildren();rs('')}
+for(const [cat,label] of [['overall','綜合解讀'],['life-intent','人生主題'],['palace','十二宮']]){const group=el('optgroup');group.label=label;TOPICS.filter(t=>t.category===cat).forEach(t=>group.append(new Option(t.title,t.id)));if(group.children.length)$('topic').append(group)}
+// Category names come from original contract; any uncategorized route is still available.
+for(const t of TOPICS)if(!Array.from($('topic').options).some(o=>o.value===t.id))$('topic').append(new Option(t.title,t.id));
+$('reading-form').addEventListener('input',()=>{abort();forgetReading();rs('解讀設定已變更，請重新查詢。')});
+$('read-cancel').addEventListener('click',()=>{abort();forgetReading();rs('已停止等待回應；可手動重試。')});
+$('reading-form').addEventListener('submit',e=>{e.preventDefault();if(ctrl||!chart||!$('reading-form').reportValidity()||!$('target').reportValidity())return;forgetReading();const payload={schema:'DH-12B-input-1',birth,targets:[{date:$('target-date').value,timeIndex:Number($('target-time').value)}],topicIds:[$('topic').value],mode:$('mode').value};rs('正在生成解讀…');request('/api/article',payload,o=>{try{renderReading(o,payload)}catch(e){forgetReading();throw e}},rs)});
+const statusText={complete:'依規格完整呈現',limited:'部分資料有限',rejected:'無法生成'};
+function renderReading(o,payload){
+ const a=o.article,t=o.reading?.trace,host=$('reading-result');
+ if(o.schema!=='DH-13B-response-1'||o.publicSchema!=='DH-16C-public-1'||a?.schema!=='DH-12B-output-1'||a.mode!==payload.mode||a.directionalRulesExecuted!==0||a.verdict!==null||t?.chartId!==a.chartId||a.chartId!==chart.chartId||a.requests.length!==1||a.requestStatus==='mixed')throw Error('article mismatch');
+ const pre=el('pre',o.reading.text,'reading-text');
+ if(a.status==='rejected'){if(a.articles.length||t.articles.length||o.chart!==null||o.timing!==null)throw Error('reject mismatch');host.append(pre);rs('原核心拒絕查詢，未生成文章。');return}
+ const topic=TOPICS.find(x=>x.id===payload.topicIds[0]), ar=a.articles[0], tr=t.articles[0];
+ if(!topic||a.articles.length!==1||t.articles.length!==1||ar.topicId!==topic.id||tr.topicId!==topic.id||o.chart?.chartId!==chart.chartId||ar.title!==topic.title||ar.sections.length!==8||ar.sections.some((s,i)=>s.id!==topic.sections[i].id||s.title!==topic.sections[i].title))throw Error('topic mismatch');
+ const claims=ar.sections.flatMap(s=>s.claims);if(claims.length!==tr.claims.length||claims.some((c,i)=>{const r=tr.claims[i];return c.claimId!==r.claimId||c.sectionId!==r.sectionId||JSON.stringify(c.sourceIds)!==JSON.stringify(r.sourceIds)||c.scope.queryKey!==r.queryKey||c.scope.periodKey!==r.periodKey}))throw Error('trace mismatch');
+ const heading=el('h3',ar.title);host.append(heading,el('p',`查詢：${payload.targets[0].date} ${times[payload.targets[0].timeIndex]}・${payload.mode==='natal-only'?'僅本命':'本命＋運限'}・${statusText[ar.status]||ar.status}`,'note'),el('p',topic.limits,'reading-limit'));
+ // Preserve exact 12F.1 text including all original notices, headings and limits.
+ const textPanel=el('details');textPanel.open=true;textPanel.append(el('summary','完整閱讀版（原核心文字）'),pre);host.append(textPanel);
+ const tech=el('section',undefined,'tech-panel');tech.append(el('h3','逐章來源與技術明細'),el('p','以下是原始技術證據，不計為獨立格局或方向性結論。','note'));host.append(tech);
+ const nav=el('div',undefined,'chapter-nav'), section=el('div'), detail=el('div',undefined,'claim-detail'), source=el('div',undefined,'source-index');tech.append(nav,section,detail,source);
+ const ids=[...new Set(claims.flatMap(c=>c.sourceIds))].sort(), records=new Map(o.sources.filter(r=>ids.includes(r.id)).map(r=>[r.id,r]));
+ function showSource(id){source.replaceChildren();const h=el('h4','公開來源：'+id);h.tabIndex=-1;source.append(h,el('pre',records.has(id)?JSON.stringify(records.get(id),null,2):'本次回傳未提供此來源登錄，僅保留原始ID。','reading-text'));h.focus()}
+ function showClaim(c,r){detail.replaceChildren();const h=el('h4',c.claimId+'・'+c.kind);h.tabIndex=-1;detail.append(h,el('p',r.display===null?'閱讀版隱藏的技術細項：'+r.reason:'閱讀版對應文字','note'),el('pre',r.display??c.text,'reading-text'));const links=el('div',undefined,'chapter-nav');for(const id of c.sourceIds){const b=el('button',id,'secondary');b.type='button';b.addEventListener('click',()=>showSource(id));links.append(b)}detail.append(links);const raw=el('details');raw.append(el('summary','原始句段與公開證據'),el('pre',JSON.stringify(c,null,2),'reading-text'));detail.append(raw);h.focus()}
+ const pageSize=12;let sectionIndex=0,page=0;function showSection(i,p=0,focus=false){sectionIndex=i;page=p;section.replaceChildren();detail.replaceChildren();source.replaceChildren();const s=ar.sections[i], rows=s.claims.map(c=>[c,tr.claims.find(r=>r.claimId===c.claimId)]),hidden=rows.filter(x=>x[1].display===null).length;Array.from(nav.children).forEach((n,j)=>n.setAttribute('aria-pressed',String(i===j)));const h=el('h4',s.title);h.tabIndex=-1;section.append(h,el('p',`${s.status}・原始句段 ${rows.length}・閱讀版隱藏 ${hidden}`,'note'));if(s.reason)section.append(el('p',s.reason));for(const [c,r] of rows.slice(p*pageSize,(p+1)*pageSize)){const b=el('button',c.claimId+'｜'+(r.display===null?'技術細項':c.kind),'secondary claim-button');b.type='button';b.dataset.claimId=c.claimId;b.addEventListener('click',()=>showClaim(c,r));section.append(b)}const controls=el('div',undefined,'chapter-nav');for(const [label,delta] of [['上一頁',-1],['下一頁',1]]){const b=el('button',label,'secondary');b.type='button';b.disabled=p+delta<0||p+delta>=Math.ceil(rows.length/pageSize);b.addEventListener('click',()=>showSection(i,p+delta,true));controls.append(b)}controls.append(el('span',`${p+1} / ${Math.max(1,Math.ceil(rows.length/pageSize))}`));section.append(controls);if(focus)h.focus()}
+ ar.sections.forEach((s,i)=>{const b=el('button',`${i+1} ${s.title}`,'secondary');b.type='button';b.dataset.sectionId=s.id;b.addEventListener('click',()=>showSection(i,0,true));nav.append(b)});showSection(0);
+ const limits=el('details');limits.append(el('summary','原始限制及對應句段（'+tr.limits.length+'）'));for(const l of tr.limits){limits.append(el('p',`〔${l.number}〕${l.raw}｜${l.claimIds.join('、')}`))}host.append(limits);
+ const full=el('details');full.append(el('summary','完整公開技術明細'));full.addEventListener('toggle',()=>{if(full.open&&full.children.length===1)full.append(el('pre',JSON.stringify({articles:a.articles,sources:o.sources,trace:t},null,2),'reading-text'))});host.append(full);rs('解讀已完成。');
+}
