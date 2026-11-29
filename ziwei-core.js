@@ -141,17 +141,31 @@ function renderReading(o,payload){
  const topic=TOPICS.find(x=>x.id===payload.topicIds[0]), ar=a.articles[0], tr=t.articles[0];
  if(!topic||a.articles.length!==1||t.articles.length!==1||ar.topicId!==topic.id||tr.topicId!==topic.id||o.chart?.chartId!==chart.chartId||ar.title!==topic.title||ar.sections.length!==8||ar.sections.some((s,i)=>s.id!==topic.sections[i].id||s.title!==topic.sections[i].title))throw Error('topic mismatch');
  const claims=ar.sections.flatMap(s=>s.claims);if(claims.length!==tr.claims.length||claims.some((c,i)=>{const r=tr.claims[i];return c.claimId!==r.claimId||c.sectionId!==r.sectionId||JSON.stringify(c.sourceIds)!==JSON.stringify(r.sourceIds)||c.scope.queryKey!==r.queryKey||c.scope.periodKey!==r.periodKey||(r.display!==null&&typeof r.display!=='string')}))throw Error('trace mismatch');
- const visible=tr.claims.filter(c=>c.display!==null);const top=el('header',undefined,'reader-header');top.append(el('h3',ar.title),el('p',payload.mode==='natal-only'?'閱讀範圍：僅本命':`閱讀範圍：本命＋運限｜${payload.targets[0].date} ${times[payload.targets[0].timeIndex]}`,'note'),el('p',statusText[ar.status]||'部分資料供參考','note'),el('p','以下為傳統命理的參考解讀，並非確定性吉凶預測。','note'));host.append(top);
- const controls=el('div',undefined,'reader-controls'), chapters=[];for(const [label,open] of [['全部展開',true],['全部收合',false]]){const b=el('button',label,'secondary');b.type='button';b.addEventListener('click',()=>chapters.forEach(d=>d.open=open));controls.append(b)}host.append(controls);
+ const r=o.limitedReading;
+ if(r?.version!=='QE-1'||r.chartId!==chart.chartId||r.topic!==topic.id||r.mode!==payload.mode||r.target?.date!==payload.targets[0].date||r.target?.timeIndex!==payload.targets[0].timeIndex||!['primary-reference','aux-only','missing-primary','age-suppressed','nonmedical-only'].includes(r.status)||!Array.isArray(r.paragraphs)||r.paragraphs.length>3||r.paragraphs.some(p=>!['primary-reference','auxiliary-reference','background-only'].includes(p.scope)||typeof p.title!=='string'||typeof p.text!=='string')||!(r.limitation===null||typeof r.limitation==='string')||!(r.timingNotice===null||typeof r.timingNotice==='string')||(r.status==='primary-reference')!==r.paragraphs.some(p=>p.scope==='primary-reference')||(['age-suppressed','nonmedical-only'].includes(r.status)&&r.paragraphs.length))throw Error('reading mismatch');
+ const visible=tr.claims.filter(c=>c.display!==null);const top=el('header',undefined,'reader-header');top.append(el('h3',ar.title),el('p',payload.mode==='natal-only'?'閱讀範圍：僅本命':`閱讀範圍：本命＋運限｜${payload.targets[0].date} ${times[payload.targets[0].timeIndex]}`,'note'),el('p','依傳統紫微斗數象義提供參考，不是確定的人生結果。','note'));host.append(top);
+ const direct=el('section',undefined,'reader-direct');direct.append(el('h3','你的命盤解讀'));
+ if(r.timingNotice)direct.append(el('p',r.timingNotice,'reading-limit'));
+ if(r.limitation)direct.append(el('p',r.limitation,'reading-limit'));
+ for(const p of r.paragraphs){const card=el('section',undefined,'reader-paragraph '+p.scope);card.append(el('h4',p.title));for(const line of p.text.split(/\n+/).filter(Boolean))card.append(el('p',line));direct.append(card)}host.append(direct);
+ if(['age-suppressed','nonmedical-only'].includes(r.status)){rs('已完成本次查詢。');return;}
+ const deep=el('details',undefined,'reader-chapter reader-deep');deep.append(el('summary','八章完整專業解析'));const wrap=el('div',undefined,'reader-body');const controls=el('div',undefined,'reader-controls'),chapters=[];
+ for(const [label,open] of [['全部展開',true],['全部收合',false]]){const b=el('button',label,'secondary');b.type='button';b.addEventListener('click',()=>chapters.forEach(d=>d.open=open));controls.append(b)}wrap.append(controls);
+ const byId=new Map(claims.map(c=>[c.claimId,c]));
+ const cleanDetail=(kind,text)=>{let v=publicProse(text);
+  if(kind==='major-reference'||kind==='aux-reference')return v.split('\n').filter((line,i)=>i===0||/^\s*(可觀察面向|可能的優勢|可能的挑戰)：/.test(line)).join('\n');
+  if(kind==='period')return v.split(/這個時間層可觀察：/)[0].trim();
+  if(kind==='formation')return v.split('\n')[0]+' 格局配置不等於吉凶結論。';
+  if(kind==='structure')return v.replace(/可參考下文的本命星曜解讀。|本篇不套用外宮象義。|此組合目前僅提供命盤資訊，暫不延伸解讀。/g,'').replace(/只參照原宮結構/g,'原宮參照');
+  return v;};
+ const kinds=[[],['structure','body','borrow-fact'],['major-reference','aux-reference','borrow-method'],['structure','borrow-fact'],['edge','formation'],['period'],[],[]];
+ const notes=['本篇著重「'+topic.title+'」。上方是依本命資料整理的閱讀內容。','本宮星曜與身宮等盤面事實，可與上方十二宮命盤對照。','以下為原宮星曜參考。','相關宮位僅供參照，不將借星視為原宮實坐。','四化及格局配置分開理解，不能單憑一項判斷吉凶。',payload.mode==='natal-only'?'本次僅閱讀本命。':'以下僅為指定日期的運限位置，不是當期吉凶預測。','本篇個人化重點已整理在上方；未取得足夠依據的部分不作結論。','傳統象義僅供參考。'+topic.limits+'。'];
  for(const [i,s] of ar.sections.entries()){
-  const d=el('details',undefined,'reader-chapter');d.open=i<3;const summary=el('summary');summary.append(el('span',String(i+1).padStart(2,'0'),'reader-number'),el('span',chapterLabels[i],'reader-label'));d.append(summary);const body=el('div',undefined,'reader-body');
-  const rows=visible.filter(c=>c.sectionId===s.id);for(const r of rows)body.append(proseBlock(r.display));
-  if(s.reason&&!rows.some(r=>r.display===s.reason))body.append(proseBlock(s.reason));
-  if(!rows.length&&!s.reason)body.append(el('p','本章目前沒有可提供的個人化解讀。','note'));
-  if(i===1||i===3)body.append(el('p','星曜亮度不代表吉凶分數；借星參照不等於本宮實坐。','note'));
-  if(i===4)body.append(el('p','生年、宮干及不同來源的四化各自閱讀，不以化祿或化忌直接判定吉凶。','note'));
-  if(i===5&&payload.mode!=='natal-only')body.append(el('p','各時間層只列位置及條件，不推定事件或精確轉折時刻；原星與流曜分開。','note'));
-  if(i===7){const ul=el('ol',undefined,'reader-limits');for(const l of tr.limits){const li=el('li',publicProse(l.display||l.raw));li.value=l.number;ul.append(li)}if(tr.limits.length)body.append(el('h4','解讀時請留意'),ul);const refs=publicSources(o,visible);if(refs)body.append(refs)}
-  d.append(body);host.append(d);chapters.push(d);
- }rs('解讀已完成。');
+  const d=el('details',undefined,'reader-chapter');const summary=el('summary');summary.append(el('span',String(i+1).padStart(2,'0'),'reader-number'),el('span',chapterLabels[i],'reader-label'));d.append(summary);const body=el('div',undefined,'reader-body');body.append(el('p',notes[i],'note'));
+  const rows=visible.filter(c=>c.sectionId===s.id&&kinds[i].includes(byId.get(c.claimId)?.kind));
+  for(const row of rows){const v=cleanDetail(byId.get(row.claimId).kind,row.display);if(v.trim())body.append(proseBlock(v));}
+  if(i===2&&r.limitation)body.append(el('p',r.limitation,'note'));
+  if(i===7){const refs=publicSources(o,visible);if(refs)body.append(refs)}
+  d.append(body);wrap.append(d);chapters.push(d);
+ }deep.append(wrap);host.append(deep);rs('解讀已完成。');
 }
