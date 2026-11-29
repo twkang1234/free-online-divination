@@ -8,11 +8,11 @@ const reasonLabels={'mutually-exclusive-major-layer':'與大限／童限互斥',
 const palaceNames={life:'命宮',siblings:'兄弟',spouse:'夫妻',children:'子女',wealth:'財帛',health:'疾厄',travel:'遷移',friends:'僕役',career:'官祿',property:'田宅',fortune:'福德',parents:'父母'};
 let serial=0,ctrl=null,chart=null,birth=null,timing=null,selected=null,active=null;
 const say=(t)=>{$('status').textContent=t}; const ts=t=>{$('timing-status').textContent=t};
-function busy(v){$('cast').disabled=v;$('query').disabled=v;$('cancel').disabled=!v;$('read').disabled=v;$('read-cancel').disabled=!v}
+function busy(v){$('cast').disabled=v;$('query').disabled=v;$('targetToday').disabled=v;$('cancel').disabled=!v;$('read').disabled=v;$('read-cancel').disabled=!v}
 function abort(){serial++;if(ctrl){ctrl.abort();if($('status').textContent==='正在排盤…')say('已停止等待回應；可手動重試。');if($('timing-status').textContent==='正在查詢運限…')ts('已停止等待回應；可手動重試。');if($('reading-status').textContent==='正在生成解讀…')rs('已停止等待回應；可手動重試。')}ctrl=null;busy(false)}
 function forgetTiming(){forgetReading();timing=null;active=null;$('layers').replaceChildren();$('timing-detail').replaceChildren();ts('');if(chart)renderChart()}
 function forget(){forgetReading();$('reading-panel').hidden=true;chart=null;birth=null;timing=null;selected=null;active=null;$('workspace').hidden=true;for(const id of ['grid','palace-detail','layers','timing-detail'])$(id).replaceChildren();ts('')}
-function invalidate(){abort();stopRequest();forget();$('target').reset();say('出生資料已變更，請重新排盤。')}
+function invalidate(){abort();stopRequest();forget();resetTarget();say('出生資料已變更，請重新排盤。')}
 function birthInput(){return {calendar:$('calendar').value,date:$('date').value,timeIndex:Number($('time').value),gender:$('gender').value,dayDivide:$('divide').value,...($('calendar').value==='lunar'?{isLeapMonth:$('leap').checked}:{})}}
 // Native date selectors: presentation only; calendar conversion and validation remain on the server.
 const yearSelect=$('birthYear'),monthSelect=$('birthMonth'),daySelect=$('birthDay'),otherYear=$('birthOtherYear');
@@ -23,6 +23,7 @@ function fillDateParts(select,min,max,keep=''){
 }
 fillDateParts(yearSelect,1900,2100);yearSelect.append(new Option('其他年份','other'));
 fillDateParts(monthSelect,1,12);fillDateParts(daySelect,1,31);
+function resetBirth(){ $('birth').reset();$('calendar').value='solar';yearSelect.value='1980';monthSelect.value='10';daySelect.value='10';$('gender').value='男';$('time').value='6';$('divide').value='forward';$('leap').checked=false;$('birthAdvanced').open=false;syncBirthDate();}
 function syncBirthDate(){
  const lunar=$('calendar').value==='lunar',other=yearSelect.value==='other';
  $('solarModeBtn').setAttribute('aria-pressed',String(!lunar));$('lunarModeBtn').setAttribute('aria-pressed',String(lunar));
@@ -40,10 +41,31 @@ for(const [id,mode] of [['solarModeBtn','solar'],['lunarModeBtn','lunar']])$(id)
 $('birth').addEventListener('input',()=>{syncBirthDate();invalidate()});
 // Native selects also emit change; sync the hidden payload even where input is not emitted.
 $('birth').addEventListener('change',()=>{syncBirthDate();invalidate()});
-syncBirthDate();
-$('target').addEventListener('input',()=>{abort();forgetTiming();ts('查詢資料已變更，請重新查詢。')});
+resetBirth();
+const ty=$('targetYear'),tm=$('targetMonth'),td=$('targetDay'),toy=$('targetOtherYear');
+fillDateParts(ty,1900,2100);ty.append(new Option('其他年份','other'));fillDateParts(tm,1,12);fillDateParts(td,1,31);
+function taipeiNow(now=new Date()){
+ const p=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',hourCycle:'h23'}).formatToParts(now).map(x=>[x.type,x.value]));
+ const hour=Number(p.hour);return {date:`${p.year}-${p.month}-${p.day}`,timeIndex:Math.floor((hour+1)/2)};
+}
+function syncTargetDate(){
+ const other=ty.value==='other';$('targetOtherYearWrap').hidden=!other;toy.disabled=!other;toy.required=other;if(!other)toy.value='';
+ const raw=other?toy.value:ty.value,y=Number(raw),m=Number(tm.value),valid=/^[0-9]{4}$/.test(raw)&&y>=1&&y<=9999;
+ toy.setCustomValidity(other&&raw&&!valid?'請輸入有效的四位西元年份。':'');
+ let max=31;if(valid&&m>=1&&m<=12)max=m===2?(y%4===0&&(y%100!==0||y%400===0)?29:28):[4,6,9,11].includes(m)?30:31;
+ const prev=td.value;if(td.options.length!==max+1)fillDateParts(td,1,max,prev?Math.min(Number(prev),max):'');
+ const d=Number(td.value);$('target-date').value=valid&&m>=1&&m<=12&&d>=1&&d<=max?`${String(y).padStart(4,'0')}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`:'';
+ const t=$('target-time').value;$('target-summary').textContent=$('target-date').value&&t!==''?`${$('target-date').value}　${times[Number(t)]}`:'尚未選好查詢時間';
+}
+function resetTarget(){
+ const n=taipeiNow(),[y,m,d]=n.date.split('-');$('target').reset();ty.value=Number(y)>=1900&&Number(y)<=2100?String(Number(y)):'other';if(ty.value==='other')toy.value=y;tm.value=String(Number(m));fillDateParts(td,1,31,Number(d));$('target-time').value=String(n.timeIndex);$('targetAdvanced').open=false;$('target-kind').textContent='目前查詢時間（台灣時間）';syncTargetDate();
+}
+resetTarget();
+function targetChanged(){abort();syncTargetDate();forgetTiming();$('target-kind').textContent='指定查詢時間（尚未查詢）';ts('請按「查詢指定日期」更新命盤運限。')}
+$('target').addEventListener('input',targetChanged);$('target').addEventListener('change',targetChanged);
+$('targetToday').addEventListener('click',()=>{if(ctrl||!chart)return;resetTarget();queryTiming(true)});
 $('cancel').addEventListener('click',()=>{abort();say('已停止等待回應；可手動重試。');ts('已停止等待回應。');if($('reading-status').textContent==='正在生成解讀…')rs('已停止等待回應。')});
-function clearAll(){abort();stopRequest();forget();$('birth').reset();$('target').reset();$('birthAdvanced').open=false;leapSync();say('資料已清除。')}
+function clearAll(){abort();stopRequest();forget();resetBirth();resetTarget();say('已恢復預設出生資料，請確認後排盤。')}
 $('clear').addEventListener('click',clearAll);window.addEventListener('pagehide',clearAll);window.addEventListener('pageshow',e=>{if(e.persisted)clearAll()});
 const errors={INVALID_INPUT:'輸入格式不正確。',OUT_OF_RANGE:'原核心拒絕出生日期或閏月。',RATE_LIMIT:'服務請求過於頻繁，請稍後手動重試。',BUSY:'運算忙碌，請手動重試。',TIMEOUT:'運算逾時，請手動重試。',OUTPUT_LIMIT:'回傳超限。',RESOURCE_LIMIT:'資源超限。',UNAUTHORIZED:'服務未授權，請稍後重試。',FORBIDDEN:'請求未獲允許。',INTERNAL:'運算失敗，請手動重試。'};
 // HTTP transport: dedicated Cloudflare Worker (proposed URL; not deployed), no credentials, no browser core.
@@ -68,8 +90,10 @@ async function request(path,payload,apply,onError){
  finally{clearTimeout(timer);if(seq===serial){pending=null;ctrl=null;busy(false)}}
 }
 
-$('birth').addEventListener('submit',e=>{e.preventDefault();syncBirthDate();if(ctrl||!$('birth').reportValidity()||!$('date').value)return;forget();const b=birthInput();say('正在排盤…');request('/api/chart',{schema:'DH-13B-chart-input-1',birth:b},o=>{if(o.schema!=='DH-13B-response-1'||!o.chart||o.chart.palaces.length!==12)throw Error();chart=o.chart;birth=b;selected=chart.palaces.find(p=>p.name==='命宮').branch;$('workspace').hidden=false;$('reading-panel').hidden=false;renderChart();say('本命排盤完成。')},say)});
-$('target').addEventListener('submit',e=>{e.preventDefault();if(ctrl||!chart||!$('target').reportValidity())return;forgetTiming();ts('正在查詢運限…');request('/api/timing',{schema:'DH-13C-timing-input-1',birth,target:{date:$('target-date').value,timeIndex:Number($('target-time').value)}},o=>{if(o.schema!=='DH-13C-timing-1')throw Error();if(o.status==='rejected'){ts('原核心拒絕查詢：'+o.reason);return}if(!o.chart||o.chart.chartId!==chart.chartId||!o.timing)throw Error();timing=o.timing;active=timing.periods[0]?.id||null;renderLayers();renderChart();const q=timing.queries[0];ts(`查詢完成・虛歲 ${q.nominalAge}・有效國曆 ${q.query.effectiveDate} ${times[q.query.effectiveTimeIndex]}`)},ts)});
+$('birth').addEventListener('submit',async e=>{e.preventDefault();syncBirthDate();if(ctrl||!$('birth').reportValidity()||!$('date').value)return;forget();resetTarget();const b=birthInput(),expected=serial+1;say('正在排盤…');await request('/api/chart',{schema:'DH-13B-chart-input-1',birth:b},o=>{if(o.schema!=='DH-13B-response-1'||!o.chart||o.chart.palaces.length!==12)throw Error();chart=o.chart;birth=b;selected=chart.palaces.find(p=>p.name==='命宮').branch;$('workspace').hidden=false;$('reading-panel').hidden=false;renderChart();say('本命排盤完成。')},say);if(serial===expected&&chart&&birth===b&&!ctrl){resetTarget();await queryTiming(true)}});
+function validTarget(){syncTargetDate();if(!$('target-date').value||$('target-time').value===''){ $('targetAdvanced').open=true;$('target').reportValidity();return false;}return $('target').reportValidity()}
+async function queryTiming(today=false){if(ctrl||!chart||!validTarget())return;forgetTiming();$('target-kind').textContent=today?'目前查詢時間（台灣時間）':'指定查詢時間';ts('正在查詢運限…');await request('/api/timing',{schema:'DH-13C-timing-input-1',birth,target:{date:$('target-date').value,timeIndex:Number($('target-time').value)}},o=>{if(o.schema!=='DH-13C-timing-1')throw Error();if(o.status==='rejected'){ts('原核心拒絕查詢：'+o.reason);return}if(!o.chart||o.chart.chartId!==chart.chartId||!o.timing)throw Error();timing=o.timing;active=timing.periods.find(p=>p.layer==='decadal')?.id||timing.periods[0]?.id||null;renderLayers();renderChart();const q=timing.queries[0];ts(`查詢完成・虛歲 ${q.nominalAge}・有效國曆 ${q.query.effectiveDate} ${times[q.query.effectiveTimeIndex]}`);$('targetAdvanced').open=false},msg=>ts(msg+' 可按「今天」或進階查詢重試。'))}
+$('target').addEventListener('submit',e=>{e.preventDefault();queryTiming(false)});
 function starNode(s){const n=el('span',s.name+(s.brightnessStatus==='defined'?' '+s.brightness:'')+(s.mutagen?' '+s.mutagen:''),'star '+(s.array==='major'?'major':''));n.dataset.starId=s.id;n.dataset.brightness=s.brightness??'';n.dataset.brightnessStatus=s.brightnessStatus;n.title=`${s.id}・${s.brightnessStatus==='defined'?'原亮度 '+s.brightness:'亮度未提供'}`;return n}
 function currentPeriod(){return timing?.periods.find(p=>p.id===active)}
 function renderChart(){if(!chart)return;const g=$('grid'),focus=document.activeElement?.dataset?.branch;g.replaceChildren();const by=new Map(chart.palaces.map(p=>[p.branch,p]));const rel=by.get(selected)?.relations.four||[];const period=currentPeriod();positions.forEach((branch,i)=>{if(!branch)return;const p=by.get(branch),b=el('button',undefined,'palace');b.type='button';b.dataset.branch=branch;b.dataset.stem=p.stem;b.dataset.empty=String(p.isEmpty);b.dataset.body=String(p.isBodyPalace);b.dataset.original=String(p.isOriginalPalace);b.classList.add(`pos-${i}`);b.setAttribute('aria-pressed',String(branch===selected));if(branch!==selected&&rel.includes(branch))b.classList.add('related');b.append(el('strong',`${p.name}・${p.stem}${branch}${p.isBodyPalace?'・身宮':''}`));const stars=el('div',undefined,'stars');p.nativeStars.forEach(s=>stars.append(starNode(s)));b.append(stars);if(p.isEmpty){const borrow=el('span','空宮（無本宮主星）','small');if(p.borrow.applies)borrow.append(document.createTextNode('；借 '+p.borrow.sourceBranch+' '+p.borrow.starRefs.map(x=>chart.palaces.flatMap(p=>p.nativeStars).find(s=>s.id===x.starId)?.name||x.starId).join('、')));b.append(borrow)}const be=chart.natalEdges.filter(e=>e.layer==='birth'&&e.targetBranch===branch);if(be.length)b.append(el('span',be.map(e=>`生年${e.kind} ${e.starName}`).join('；'),'edges'));if(period){const c=timing.contexts.find(c=>c.periodKey===active&&c.branch===branch);if(c)b.append(el('span',`${layerNames[period.layer]}宮位：${palaceNames[c.palaceId]||c.palaceId}`,'flows'));const flows=timing.flowStars.filter(s=>s.layer===period.layer&&s.branch===branch);if(flows.length){const f=el('div','流曜：','flows');flows.forEach(s=>{const t=el('span',s.name+' ','star');t.dataset.flowId=s.id;f.append(t)});b.append(f)}const te=timing.transformationEdges.filter(e=>e.layer===period.layer&&e.targetBranch===branch);if(te.length)b.append(el('span',te.map(e=>`${layerNames[period.layer]}${e.kind} ${e.starName}`).join('；'),'flows'))}b.addEventListener('click',()=>{selected=branch;renderChart()});g.append(b)});const c=el('div',undefined,'center');c.append(el('strong','本命十二宮'),el('span',`${birth.calendar==='solar'?'國曆':'農曆'} ${birth.date}${birth.isLeapMonth?'（閏月）':''}`),el('span',times[birth.timeIndex]+'・'+birth.gender),el('span',birth.dayDivide==='forward'?'晚子進次日':'晚子留當日'),el('span',`核心出生年 ${chart.birthYear}・年干 ${chart.birthStem}`),el('span','出生有效日期未投影','small'),el('span',`命宮 ${chart.palaces.find(p=>p.name==='命宮').branch}・身宮 ${chart.palaces.find(p=>p.isBodyPalace).branch}`));g.append(c);if(focus)g.querySelector(`[data-branch="${focus}"]`)?.focus();renderDetail()}
@@ -85,7 +109,7 @@ for(const [cat,label] of [['overall','綜合解讀'],['life-intent','人生主�
 for(const t of TOPICS)if(!Array.from($('topic').options).some(o=>o.value===t.id))$('topic').append(new Option(t.title,t.id));
 $('reading-form').addEventListener('input',()=>{abort();forgetReading();rs('解讀設定已變更，請重新查詢。')});
 $('read-cancel').addEventListener('click',()=>{abort();forgetReading();rs('已停止等待回應；可手動重試。')});
-$('reading-form').addEventListener('submit',e=>{e.preventDefault();if(ctrl||!chart||!$('reading-form').reportValidity()||!$('target').reportValidity())return;forgetReading();const payload={schema:'DH-12B-input-1',birth,targets:[{date:$('target-date').value,timeIndex:Number($('target-time').value)}],topicIds:[$('topic').value],mode:$('mode').value};rs('正在生成解讀…');request('/api/article',payload,o=>{try{renderReading(o,payload)}catch(e){forgetReading();throw e}},rs)});
+$('reading-form').addEventListener('submit',e=>{e.preventDefault();if(ctrl||!chart||!$('reading-form').reportValidity()||!validTarget())return;forgetReading();const payload={schema:'DH-12B-input-1',birth,targets:[{date:$('target-date').value,timeIndex:Number($('target-time').value)}],topicIds:[$('topic').value],mode:$('mode').value};rs('正在生成解讀…');request('/api/article',payload,o=>{try{renderReading(o,payload)}catch(e){forgetReading();throw e}},rs)});
 const statusText={complete:'依規格完整呈現',limited:'部分資料有限',rejected:'無法生成'};
 function renderReading(o,payload){
  const a=o.article,t=o.reading?.trace,host=$('reading-result');
