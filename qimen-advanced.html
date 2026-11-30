@@ -1722,10 +1722,10 @@ html[data-theme="light"] .dh-unified-tools>a.dh-nav-current{
   <h2 id="qimenAITitle">AI 占卜解讀</h2>
   <label for="qimenAIQuestion">選擇占卜題目</label>
   <select id="qimenAIQuestion"><option value="">請選擇題目</option><option value="01">01　預測目前感情的未來趨勢</option><option value="02">02　預測目前工作的未來趨勢</option><option value="03">03　預測考試、面試是否能順利過關</option><option value="04">04　預測內心所想事情的未來吉凶趨勢</option><option value="05">05　預測某人是否為貴人或小人</option></select>
-  <label for="qimenAIMode">選擇解盤方式</label>
-  <select id="qimenAIMode"><option value="">請選擇單宮或三宮</option><option value="single">單宮斷</option><option value="triple">三宮斷</option></select>
+  <label for="qimenAIMode">解盤方式</label>
+  <select id="qimenAIMode" disabled><option value="single" selected>單宮斷</option></select>
   <button type="button" id="qimenAIRun" disabled aria-busy="false"><span id="qimenAISpinner" hidden aria-hidden="true"></span><span id="qimenAIRunText">AI 解讀</span></button>
-  <p id="qimenAIStatus" role="status" aria-live="polite">請先完成排盤，再選擇題目與解盤方式。</p>
+  <p id="qimenAIStatus" role="status" aria-live="polite">請先完成排盤，再選擇占卜題目。</p>
   <section id="qimenAIHistory" aria-labelledby="qimenAIHistoryTitle">
     <h3 id="qimenAIHistoryTitle">解讀紀錄（<span id="qimenAIHistoryCount">0</span> 筆）</h3>
     <div id="qimenAIActions"><button type="button" id="qimenAIDownloadOne" disabled>下載目前這篇 TXT</button><button type="button" id="qimenAIDownloadAll" disabled>全部紀錄下載 TXT（測試用）</button><button type="button" id="qimenAIClear" disabled>清除紀錄</button></div>
@@ -1772,10 +1772,10 @@ const QimenAI=(()=>{
  function validRecord(r){return r&&['01','02','03','04','05'].includes(r.questionId)&&['single','triple'].includes(r.mode)&&typeof r.title==='string'&&typeof r.datetime==='string'&&typeof r.region==='string'&&typeof r.savedAt==='string'&&typeof r.chart==='string'&&validSections(r.sections,r.mode);}
  try{const old=JSON.parse(sessionStorage.getItem(storageKey)||'[]');if(Array.isArray(old))records=old.filter(validRecord);}catch{notice.textContent='瀏覽器無法讀取暫存；請在關閉或重新整理前下載紀錄。';}
  function save(){try{sessionStorage.setItem(storageKey,JSON.stringify(records));notice.textContent=diagnosticNote;}catch{notice.textContent='暫存空間不足或不可用，紀錄仍在目前頁面；請立即下載 TXT，勿重新整理。';}}
- function sync(){run.disabled=busy||!input||!q.value||!mode.value;q.disabled=busy;mode.disabled=busy;runText.textContent=busy?'AI 解讀中…':'AI 解讀';spinner.hidden=!busy;run.setAttribute('aria-busy',String(busy));one.disabled=selected<0;all.disabled=!records.length;clear.disabled=busy||!records.length;}
+ function sync(){run.disabled=busy||!input||!q.value;q.disabled=busy;mode.disabled=true;runText.textContent=busy?'AI 解讀中…':'AI 解讀';spinner.hidden=!busy;run.setAttribute('aria-busy',String(busy));one.disabled=selected<0;all.disabled=!records.length;clear.disabled=busy||!records.length;}
  function begin(){input=null;chartText='';sync();if(!busy)status.textContent='正在排盤，請稍候。';}
  function publicChart(c){if(!c)return '';const keys=['地區','經度','真太陽時','節氣','三元','局數','四柱','旬首','旬空','馬星','值符','值使','值符落宮'];const lines=keys.map(k=>k+'：'+String(c.info?.[k]??'—'));for(const p of c.palaces||[]){lines.push('',`${p.name??''} ${p.luoshu??''}宮｜${p.dir??''}｜${p.wuxing??''}`,`天盤：${p.tian??'—'}｜地盤：${p.di??'—'}｜隱干：${p.hiddenStem??'—'}`,`九星：${p.xing??'—'}｜八門：${p.men??'—'}｜八神：${p.shen??'—'}`,`原始盤面標記：${p.hasKong?'旬空 ':''}${p.hasMa?'馬星':''}`);for(const [label,k] of [['天地盤克應',p.keying],['隱干克應',p.hiddenKeying]])if(k?.type==='matched')lines.push(label+'：'+[k.label,k.name,k.text].filter(Boolean).join('｜'));}return lines.join('\n');}
- function accept(v,c){input=Object.freeze({...v});chartText=publicChart(c);sync();if(!busy)status.textContent='選擇題目及解盤方式後，即可 AI 解讀。';}
+ function accept(v,c){input=Object.freeze({...v});chartText=publicChart(c);sync();if(!busy)status.textContent='選擇題目後，即可進行單宮斷 AI 解讀。';}
  function node(tag,value,cls){const n=document.createElement(tag);n.textContent=value;if(cls)n.className=cls;return n;}
  function total(r){return r.sections.reduce((n,s)=>n+count(s.body),0);}
  function sectionLabel(r,s){return r.mode==='single'?'單宮斷綜合解讀':s.id==='current'?'現在':labels[s.id];}
@@ -1789,8 +1789,8 @@ const QimenAI=(()=>{
  clear.addEventListener('click',()=>{if(busy||!records.length||!window.confirm('確定清除本分頁所有解讀紀錄？請先下載需要保留的 TXT。'))return;records=[];selected=-1;result.replaceChildren();result.hidden=true;save();refresh();status.textContent='紀錄已清除，可繼續解讀。';});
  q.addEventListener('change',sync);mode.addEventListener('change',sync);
  run.addEventListener('click',async()=>{
-  if(busy||!input||!q.value||!mode.value)return;
-  const v={...input,questionId:q.value,mode:mode.value},title=q.options[q.selectedIndex].textContent,capturedChart=chartText;busy=true;sync();status.textContent='AI 正在綜合盤面及專業背景解讀，請勿重複點擊。';
+  if(busy||!input||!q.value)return;
+  const v={...input,questionId:q.value,mode:'single'},title=q.options[q.selectedIndex].textContent,capturedChart=chartText;busy=true;sync();status.textContent='AI 正在綜合盤面及專業背景解讀，請勿重複點擊。';
   const token=authToken();if(token!==diagnosticOwner)clearDiagnostics();
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),220000);
   try{
