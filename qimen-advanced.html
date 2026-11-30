@@ -1643,6 +1643,10 @@ html[data-theme="light"] .dh-unified-tools>a.dh-nav-current{
 #q42Private .q42-pro-block{padding:12px 0;border-bottom:1px solid #e3d8c7}#q42Private .q42-pro-block:last-child{border-bottom:0}#q42Private .q42-pro-block h4{margin:0 0 5px;color:#694d26;font-size:1rem}#q42Private .q42-pro-block p{margin:4px 0;line-height:1.65;color:#403a32;overflow-wrap:anywhere}
 </style>
 <style id="q42a-nav-style">.q42a-nav{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;padding:14px 12px;margin:auto;max-width:100%;box-sizing:border-box}.q42a-nav a,.q42a-link{color:#ffd38d;text-decoration:none}.q42a-nav a{border:1px solid #815b3a;border-radius:7px;padding:9px 15px;font-size:.9rem}.q42a-nav a[aria-current=page]{background:#d3a75e;color:#1b120a;font-weight:700}.q42a-nav a:focus-visible,.q42a-link:focus-visible{outline:2px solid #ffe3a2;outline-offset:3px}.q42a-hint{font-size:.85rem;color:#d9c5a7;margin:10px 0;text-align:center}</style>
+<style id="qimen-ai-style">
+#qimenAIBox{margin:20px 0;padding:20px;border:1px solid #9a794c66;border-radius:12px;background:#221e25;color:#f2e8da;text-align:left;box-sizing:border-box}#qimenAIBox h2{margin:0 0 16px;color:#e8c48d;font-size:1.4rem}#qimenAIBox label{display:block;margin:12px 0 6px;font-size:.95rem;font-weight:600}#qimenAIBox select,#qimenAIRun{display:block;width:100%;box-sizing:border-box;padding:12px;border:1px solid #a58b67;border-radius:7px;font:inherit;min-height:46px}#qimenAIBox select{background:#302a32;color:#fff}#qimenAIRun{margin-top:16px;background:#e3bb80;color:#241b13;font-weight:700;cursor:pointer}#qimenAIRun:disabled{opacity:.5;cursor:default}#qimenAIStatus,.qimenAIHint{font-size:.88rem;color:#d4c7b9;margin:10px 0;overflow-wrap:anywhere}#qimenAIResult{margin-top:18px;border-top:1px solid #9a794c66;padding-top:16px}#qimenAIResult h3{font-size:1.14rem;color:#e8c48d;margin:22px 0 8px}#qimenAIResult p{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.9;margin:8px 0;font-size:1rem}#qimenAIResult .qimenAIMeta{font-size:.86rem;color:#d4c7b9}#qimenAIResult[hidden]{display:none}
+@media(max-width:480px){#qimenAIBox{padding:14px}#qimenAIBox select{font-size:.9rem}}
+</style>
 </head>
 <body class="dh-qimen-member">
   <header class="page-topbar">
@@ -1710,6 +1714,19 @@ html[data-theme="light"] .dh-unified-tools>a.dh-nav-current{
       <div class="notice" id="noticeBar"></div>
       <section id="q42Panel" hidden aria-labelledby="q42Title"><header><div><h2 id="q42Title" tabindex="-1">宮位簡介</h2><p id="q42Sub"></p></div><div class="q42-actions"><button id="q42Detail" type="button" hidden aria-expanded="false" aria-controls="q42Private">詳細</button><button id="q42Close" type="button" aria-label="收合宮位資訊">收合</button></div></header><div class="q42-main"><div id="q42Basic"></div><section id="q42Patterns"></section><p id="q42Message" role="status"></p><section id="q42Private" hidden></section><p class="q42-muted">傳統象義參考，非確定事件或吉凶預測。</p></div></section>
 
+
+<section id="qimenAIBox" aria-labelledby="qimenAITitle">
+  <h2 id="qimenAITitle">AI 占卜解讀</h2>
+  <label for="qimenAIQuestion">選擇占卜題目</label>
+  <select id="qimenAIQuestion"><option value="">請選擇題目</option><option value="01">01　預測目前感情的未來趨勢</option><option value="02">02　預測目前工作的未來趨勢</option><option value="03">03　預測考試、面試是否能順利過關</option><option value="04">04　預測內心所想事情的未來吉凶趨勢</option><option value="05">05　預測某人是否為貴人或小人</option></select>
+  <label for="qimenAIMode">選擇解盤方式</label>
+  <select id="qimenAIMode"><option value="">請選擇單宮或三宮</option><option value="single">單宮斷｜約 1,800 字</option><option value="triple">三宮斷｜約 3,000 字</option></select>
+  <button type="button" id="qimenAIRun" disabled>AI 解讀</button>
+  <p id="qimenAIStatus" role="status" aria-live="polite">請先完成排盤，再選擇題目與解盤方式。</p>
+  <article id="qimenAIResult" hidden aria-label="AI 解讀結果"></article>
+  <p class="qimenAIHint">傳統占卜與 AI 解讀僅供參考，不代表確定事件或結果。</p>
+</section>
+
       <footer>奇門遁甲排盤 · 拆補法 · 資料僅供參考</footer>
     </main>
   </section>
@@ -1724,6 +1741,35 @@ html[data-theme="light"] .dh-unified-tools>a.dh-nav-current{
   
 
 
+<script id="qimen-ai-ui">
+const QimenAI=(()=>{
+ const $=id=>document.getElementById(id),q=$('qimenAIQuestion'),mode=$('qimenAIMode'),run=$('qimenAIRun'),status=$('qimenAIStatus'),result=$('qimenAIResult');
+ let input=null,busy=false;
+ const labels={current:'現在／時干宮綜合解讀',past:'過去',future:'未來',summary:'綜合總結'};
+ function sync(){run.disabled=busy||!input||!q.value||!mode.value;q.disabled=busy;mode.disabled=busy;run.textContent=busy?'AI 解讀中…':'AI 解讀';}
+ function begin(){input=null;sync();if(!busy)status.textContent='正在排盤，請稍候。';}
+ function accept(v){input=Object.freeze({...v});sync();if(!busy)status.textContent='選擇題目及解盤方式後，即可 AI 解讀。';}
+ function node(tag,value,cls){const n=document.createElement(tag);n.textContent=value;if(cls)n.className=cls;return n;}
+ q.addEventListener('change',sync);mode.addEventListener('change',sync);
+ run.addEventListener('click',async()=>{
+  if(busy||!input||!q.value||!mode.value)return;
+  const v={...input,questionId:q.value,mode:mode.value},title=q.options[q.selectedIndex].textContent;busy=true;sync();result.replaceChildren();result.hidden=true;status.textContent='AI 正在綜合盤面及專業背景解讀，請勿重複點擊。';
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),135000);
+  try{
+   const r=await fetch(QIMEN_API_URL.replace(/\/chart$/,'')+'/ai/reading',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(v),signal:controller.signal,cache:'no-store',credentials:'omit',redirect:'error'});
+   let d;try{d=await r.json();}catch{throw Error('AI 接口尚未更新或暫時無法連線（'+r.status+'）。');}
+   if(!r.ok||!d.ok)throw Error(typeof d.error==='string'?d.error:'AI 解讀失敗。');
+   const expected=v.mode==='single'?['current']:['past','current','future','summary'];
+   if(d.questionId!==v.questionId||d.mode!==v.mode||d.datetime!==v.datetime||d.region!==v.region||!Array.isArray(d.sections)||d.sections.length!==expected.length||d.sections.some((s,i)=>s.id!==expected[i]||typeof s.body!=='string'))throw Error('AI 回覆與本次盤面不符。');
+   result.append(node('h3',title),node('p',v.datetime.replace('T',' ')+'｜'+v.region+'｜'+(v.mode==='single'?'單宮斷':'三宮斷'),'qimenAIMeta'));
+   for(const s of d.sections){if(v.mode==='triple')result.append(node('h3',s.id==='current'?'現在':labels[s.id]));result.append(node('p',s.body));}
+   result.hidden=false;const n=d.sections.reduce((sum,s)=>sum+(s.body.match(/\p{Script=Han}/gu)||[]).length,0);status.textContent='解讀完成｜正文約 '+n+' 個中文字（目標 '+(v.mode==='single'?'1,800':'3,000')+' 字）。';
+  }catch(e){status.textContent=e.name==='AbortError'?'AI 解讀逾時，請稍後再試。':String(e.message||'AI 解讀失敗，請重試。');}
+  finally{clearTimeout(timer);busy=false;sync();}
+ });
+ sync();return {begin,accept};
+})();
+</script>
   <script>
 // Public UI only. The calculation engine and rule tables remain on Cloudflare Worker.
 const QIMEN_API_URL = 'https://qimen-api.ezgocpu.workers.dev/chart';
@@ -1755,6 +1801,7 @@ async function paipan(){
   if(!timeStr){alert('請選擇時間');return;}
   const seq=++paipanSeq;
   Q42.begin();
+  QimenAI.begin();
   const requestRegion=currentRegion;
   const requestedLive=liveMode;
   chartPending=true;lastAttempt=Date.now();
@@ -1772,6 +1819,7 @@ async function paipan(){
     renderInfo(result);
     renderGrid(result.palaces||[]);
     Q42.accept(result,{datetime:timeStr,region:requestRegion});
+    QimenAI.accept({datetime:timeStr,region:requestRegion});
     notice.innerHTML=result.notice||'';
     if(requestedLive){lastOffset=Number(result.offset)||0;lastLiveSlot=liveSlot(timeStr,lastOffset);}
   }catch(e){
