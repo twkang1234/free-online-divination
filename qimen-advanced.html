@@ -1754,7 +1754,7 @@ const QimenAI=(()=>{
  run.addEventListener('click',async()=>{
   if(busy||!input||!q.value||!mode.value)return;
   const v={...input,questionId:q.value,mode:mode.value},title=q.options[q.selectedIndex].textContent;busy=true;sync();result.replaceChildren();result.hidden=true;status.textContent='AI 正在綜合盤面及專業背景解讀，請勿重複點擊。';
-  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),135000);
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),220000);
   try{
    const r=await fetch(QIMEN_API_URL.replace(/\/chart$/,'')+'/ai/reading',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(v),signal:controller.signal,cache:'no-store',credentials:'omit',redirect:'error'});
    let d;try{d=await r.json();}catch{throw Error('AI 接口尚未更新或暫時無法連線（'+r.status+'）。');}
