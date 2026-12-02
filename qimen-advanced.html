@@ -516,6 +516,9 @@
       overflow-wrap: anywhere;
     }
 
+    /* Whole-chart marker: not a palace-specific pattern. */
+    #qimenTool .info > .wuBuYuInfo { display:flex;align-items:center;justify-content:center;color:#ff838a;font-family:var(--font-sans);font-size:1.05rem;font-weight:800;letter-spacing:.08em; }
+    #qimenTool .wuBuYuCenter { position:absolute;left:50%;top:66%;transform:translate(-50%,-50%);color:#ff838a;font-size:clamp(.8rem,1.5vw,1.12rem);font-weight:800;letter-spacing:.07em;white-space:nowrap;pointer-events:none; }
     #qimenTool .grid {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1867,7 +1870,17 @@ const QimenAI=(()=>{
    const trend=line.match(/^(【趨勢發展】|趨勢發展[：:])\s*(.*)$/u);
    if(trend){start('trend',trend[1]);paragraph(trend[2]);continue;}
    const heading=line.match(/^(【[^】]+】)\s*(.*)$/u);
-   if(heading){start('group',heading[1]);paragraph(heading[2],'qimenReadingMeaning');continue;}
+   if(heading){
+    const layer=/^【(天地盤|隱干)克應】$/u.exec(heading[1]);
+    if(layer){
+     // The API expands one joint interpretation into two consecutive source headings.
+     // Only join an upper quote-only section to its immediately following lower source.
+     const joint=layer[1]==='隱干'&&group?.dataset.keyingLayer==='天地盤'&&group.childElementCount===1&&group.firstElementChild?.classList.contains('qimenReadingOriginal');
+     if(!joint)start('group','');
+     group.dataset.keyingLayer=layer[1];paragraph(heading[2],'qimenReadingMeaning');continue;
+    }
+    start('group',heading[1]);paragraph(heading[2],'qimenReadingMeaning');continue;
+   }
    if(!group){start('intro','整體吉凶',true);paragraph(line);continue;}
    if(group.classList.contains('qimenReading-intro'))start('group','盤象合參',true);
    if(line==='白話解讀'){plain=true;group.append(node('hr','','qimenReadingPlainDivider'));continue;}
@@ -1977,6 +1990,15 @@ function renderInfo(result){
   const order=['地區','經度','真太陽時','節氣','三元','局數','四柱','旬首','旬空','馬星','值符','值使','值符落宮'];
   document.getElementById('panInfo').innerHTML=order.map(key=>`<div>${safe(key)}<span>${safe(result.info?.[key]??'—')}</span></div>`).join('');
 }
+function paintWuBuYu(matched){
+  document.querySelectorAll('#panInfo .wuBuYuInfo,#palaceGrid .wuBuYuCenter').forEach(el=>el.remove());
+  if(matched!==true)return;
+  const info=document.getElementById('panInfo'),center=document.querySelector('#palaceGrid .palace[data-luoshu="5"] .palace-main');
+  if(!info||!center)return;
+  for(const [parent,tag,cls] of [[info,'div','wuBuYuInfo'],[center,'span','wuBuYuCenter']]){
+    const el=document.createElement(tag);el.className=cls;el.textContent='五不遇時';el.title='全盤格局';parent.append(el);
+  }
+}
 function renderGrid(palaces){
   const grid=document.getElementById('palaceGrid');
   grid.innerHTML=palaces.map(g=>{
@@ -1993,7 +2015,7 @@ function renderGrid(palaces){
       if(hk.type==='matched')keyingHTML+=`<div class="line line-hidden"><span class="kh">${safe(hk.label)}：</span>${safe(hk.text)}</div>`;
       else if(hk.type==='unknown')keyingHTML+=`<div class="line line-hidden"><span class="kh">${safe(hk.label)}：</span><span class="empty">（無資料）</span></div>`;
     }
-    return `<div class="palace">
+    return `<div class="palace" data-luoshu="${safe(g.luoshu)}">
       ${g.hasMa?'<span class="ma-star">馬</span>':''}
       <div class="palace-header"><span><span class="name">${safe(g.name)}</span> <span class="luoshu">(${safe(g.luoshu)})</span></span><span class="dir">${safe(g.dir)}（${safe(g.wuxing)}）</span></div>
       <div class="palace-main"><div class="palace-left"><div class="shen">${safe(g.shen||'—')}${g.hasKong?'<span class="kong-mark">○</span>':''}</div><div class="xing">${safe(g.xing||'—')}</div><div class="men">${safe(g.men||'—')}</div></div>
@@ -2152,9 +2174,9 @@ const Q42=(()=>{
  function clearPrivate(){detailSeq++;controller?.abort();controller=null;const d=$('q42Private');if(d){d.replaceChildren();d.hidden=true;}const b=$('q42Detail');if(b){b.textContent='詳細';b.setAttribute('aria-expanded','false');b.disabled=false;}}
  function invalidate(){authSeq++;adminToken='';clearPrivate();const b=$('q42Detail');if(b)b.hidden=true;}
  function close(restoreFocus=false){generation++;invalidate();selected=null;const d=$('q42Panel');if(d)d.hidden=true;if(lastFocus?.isConnected){lastFocus.setAttribute('aria-pressed','false');if(restoreFocus)lastFocus.focus({preventScroll:true});}lastFocus=null;$('q42Message').textContent='';}
- function begin(){close();chart=null;input=null;summary=null;summaryController?.abort();summaryController=null;}
+ function begin(){close();chart=null;input=null;summary=null;summaryController?.abort();summaryController=null;paintWuBuYu(false);}
  async function post(path,body,t,signal){const r=await fetch(api+path,{method:'POST',headers:{'Content-Type':'application/json',...(t?{Authorization:'Bearer '+t}:{})},body:JSON.stringify(body),cache:'no-store',credentials:'omit',redirect:'error',signal});if(!r.ok){const error=Error('API '+r.status);error.status=r.status;throw error;}return r.json();}
- function accept(result,params){chart=result;input=Object.freeze({...params});summary=null;const captured=chart;summaryController=new AbortController();post('/chart/summary',input,null,summaryController.signal).then(d=>{if(chart===captured&&d?.ok===true){summary=d;if(selected!==null)paintPatterns();}}).catch(()=>{});}
+ function accept(result,params){chart=result;input=Object.freeze({...params});summary=null;const captured=chart;summaryController=new AbortController();post('/chart/summary',input,null,summaryController.signal).then(d=>{if(chart===captured&&d?.ok===true){summary=d;paintWuBuYu(d.wuBuYuShi===true);if(selected!==null)paintPatterns();}}).catch(()=>{});}
  function row(title,value,desc){const r=node('div',undefined,'q42-row');r.append(node('span',title,'q42-label'),node('strong',value||'—','q42-value'),node('span',desc||'暫無公開摘要','q42-desc'));return r;}
  function paintPatterns(){const box=$('q42Patterns');box.replaceChildren(node('h3','此宮格局'));const p=chart?.palaces?.find(x=>x.luoshu===selected);if(!p)return;const names=[];if(p.hasKong)names.push('旬空（原始盤面標記）');if(p.hasMa)names.push('馬星');if(summary){for(const k of ['jiudunPatterns','yinPatterns']){const a=summary[k]?.find(x=>x.luoshu===selected)?.names;if(Array.isArray(a))names.push(...a.filter(x=>typeof x==='string'));}if(summary.wuBuYuShi===true)names.push('五不遇時（全盤）');}box.append(node('p',names.length?[...new Set(names)].join('、'):'目前未見上述公開標記'));if(!summary)box.append(node('p','其他公開格局資料尚未取得。','q42-muted'));box.append(node('p','原始標記不等於最終判斷；四害、應月及其他條件完整資料留待管理員查閱。','q42-muted'));}
  function open(n,el){if(!chart||chartPending||!Number.isInteger(n))return;const p=chart.palaces?.find(x=>x.luoshu===n);if(!p)return;close();selected=n;lastFocus=el;el.setAttribute('aria-pressed','true');const d=$('q42Panel');$('q42Title').textContent=p.name.replace(/宮$/,'')+p.luoshu+'宮';$('q42Sub').textContent=`${p.dir||'中央'}・五行屬${p.wuxing||'—'}｜${input.datetime.replace('T',' ')}（${input.region}）`;
