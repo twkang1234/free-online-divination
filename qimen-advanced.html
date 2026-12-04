@@ -1802,6 +1802,45 @@ html[data-theme="light"] .dh-unified-tools>a.dh-nav-current{
   #qimenAIBox .rwd01c-choice-number{display:none}
 }
 </style>
+<style id="qimen-rwd-01d">
+/* Palace interaction and compact public detail only; preserve chart data and layout. */
+#qimenTool #palaceGrid .palace[role=button]{cursor:pointer;touch-action:manipulation;transition:border-color .18s ease,background-color .18s ease,box-shadow .18s ease,transform .18s ease;scroll-margin-top:150px}
+@media(hover:hover) and (pointer:fine){
+ #qimenTool #palaceGrid .palace[role=button]:hover{transform:translateY(-2px);border-color:#efc27b;background-color:#192338;box-shadow:inset 0 0 0 1px #efc27b,0 0 18px #ffbc5838;z-index:2}
+ #qimenTool #palaceGrid .palace[role=button]:hover .palace-header{background:#f1c87818;color:#ffe2a4}
+}
+#qimenTool #palaceGrid .palace[role=button]:focus-visible{outline:2px solid #ffe2a4;outline-offset:-2px}
+#qimenTool #palaceGrid .palace[role=button]:active,#qimenTool #palaceGrid .palace[aria-pressed=true]{border-color:#efc27b;background-color:#202938;box-shadow:inset 0 0 0 1px #efc27b,0 0 14px #ffbc582c;outline:2px solid #efc27b;outline-offset:-2px}
+#qimenTool #palaceGrid{margin-bottom:4px}
+#qimenTool .q42a-hint{margin:4px 0 8px;color:#e7c78f;line-height:1.4;letter-spacing:.02em}
+#q42Panel{margin-top:8px;line-height:1.5}
+#q42Panel header{padding:10px 14px;align-items:center;gap:8px}
+#q42Panel h2{font-size:1.3rem}
+#q42Sub{margin:2px 0 0;font-size:.82rem}
+#q42Panel .q42-main{padding:4px 14px 6px}
+#q42Panel .q42-intro{margin:5px 0 6px;font-size:.9rem}
+#q42Panel .q42-row{padding:6px 0;gap:6px;grid-template-columns:minmax(88px,120px) minmax(60px,90px) minmax(0,1fr)}
+#q42Panel .q42-desc{font-size:.9rem;line-height:1.55}
+#q42Panel .q42-row:has(.q42-desc:empty) .q42-desc{display:none}
+#q42Panel h3{margin:6px 0 3px}
+#q42Patterns{padding:4px 0}
+#q42Patterns p,#q42Message{margin:3px 0}
+#q42Message:empty,#q42Patterns:empty{display:none}
+#q42Panel .q42-bottom-actions{display:flex;justify-content:flex-end;gap:8px;padding:8px 14px;border-top:1px solid #e2d6c4}
+#q42Panel .q42-bottom-actions button{min-height:40px}
+@media(max-width:600px){
+ #q42Panel header{padding:8px 9px;flex-wrap:nowrap}
+ #q42Panel .q42-main{padding:3px 9px 5px}
+ #q42Panel .q42-row{grid-template-columns:minmax(72px,26%) minmax(0,1fr);grid-template-rows:auto auto;column-gap:8px;row-gap:0;padding:6px 0}
+ #q42Panel .q42-label{grid-column:1;grid-row:1;font-size:.74rem;line-height:1.3}
+ #q42Panel .q42-value{grid-column:1;grid-row:2;font-size:.93rem;line-height:1.35}
+ #q42Panel .q42-desc{grid-column:2;grid-row:1/3;align-self:center;font-size:.88rem}
+ #q42Panel .q42-bottom-actions{padding:6px 9px}
+ #q42Panel button,#q42Panel .q42-bottom-actions button{min-height:44px;padding:5px 9px;font-size:.87rem}
+ #q42Panel .q42-actions{gap:4px}
+}
+@media(prefers-reduced-motion:reduce){#qimenTool #palaceGrid .palace[role=button]{transition:none;transform:none!important}}
+</style>
 </head>
 <body class="dh-qimen-member">
   <header class="page-topbar">
@@ -1859,10 +1898,10 @@ html[data-theme="light"] .dh-unified-tools>a.dh-nav-current{
       </div>
 
       <div class="info" id="panInfo" aria-live="polite"></div>
-      <p class="q42a-hint">點擊宮位查看資訊</p>
       <div class="grid" id="palaceGrid"></div>
+      <p class="q42a-hint">點擊宮位查看資訊</p>
       <div class="notice" id="noticeBar"></div>
-      <section id="q42Panel" hidden aria-labelledby="q42Title"><header><div><h2 id="q42Title" tabindex="-1">宮位簡介</h2><p id="q42Sub"></p></div><div class="q42-actions"><button id="q42Detail" type="button" hidden aria-expanded="false" aria-controls="q42Private">詳細</button><button id="q42Close" type="button" aria-label="收合宮位資訊">收合</button></div></header><div class="q42-main"><div id="q42Basic"></div><section id="q42Patterns"></section><p id="q42Message" role="status"></p><section id="q42Private" hidden></section></div></section>
+      <section id="q42Panel" hidden aria-labelledby="q42Title"><header><div><h2 id="q42Title" tabindex="-1">宮位簡介</h2><p id="q42Sub"></p></div><div class="q42-actions"><button id="q42Detail" type="button" hidden aria-expanded="false" aria-controls="q42Private">詳細</button><button id="q42Close" type="button" aria-label="收合宮位資訊">收合</button></div></header><div class="q42-main"><div id="q42Basic"></div><section id="q42Patterns"></section><p id="q42Message" role="status"></p><section id="q42Private" hidden></section></div><div class="q42-bottom-actions"><button id="q42DetailBottom" type="button" hidden aria-expanded="false" aria-controls="q42Private">詳細</button><button id="q42CloseBottom" type="button" aria-label="收合宮位資訊並返回九宮格">收合宮位 ↑</button></div></section>
 
 
 <section id="qimenAIBox" aria-labelledby="qimenAITitle">
@@ -2290,22 +2329,22 @@ const Q42=(()=>{
  const $=id=>document.getElementById(id); const node=(tag,txt,cls)=>{const e=document.createElement(tag);if(txt!==undefined)e.textContent=String(txt);if(cls)e.className=cls;return e;};
  let chart=null, input=null, selected=null, generation=0, authSeq=0, detailSeq=0, controller=null, summaryController=null, summary=null, adminToken='', lastFocus=null;
  const token=()=>{try{return localStorage.getItem(sessionKey)||'';}catch{return '';}};
- function clearPrivate(){detailSeq++;controller?.abort();controller=null;const d=$('q42Private');if(d){d.replaceChildren();d.hidden=true;}const b=$('q42Detail');if(b){b.textContent='詳細';b.setAttribute('aria-expanded','false');b.disabled=false;}}
- function invalidate(){authSeq++;adminToken='';clearPrivate();const b=$('q42Detail');if(b)b.hidden=true;}
- function close(restoreFocus=false){generation++;invalidate();selected=null;const d=$('q42Panel');if(d)d.hidden=true;if(lastFocus?.isConnected){lastFocus.setAttribute('aria-pressed','false');if(restoreFocus)lastFocus.focus({preventScroll:true});}lastFocus=null;$('q42Message').textContent='';}
+ function syncDetailBottom(){const a=$('q42Detail'),b=$('q42DetailBottom');b.hidden=a.hidden;b.disabled=a.disabled;b.textContent=a.getAttribute('aria-expanded')==='true'?'收合詳細':a.textContent;b.setAttribute('aria-expanded',a.getAttribute('aria-expanded')||'false');}
+ function clearPrivate(){detailSeq++;controller?.abort();controller=null;const d=$('q42Private');if(d){d.replaceChildren();d.hidden=true;}const b=$('q42Detail');if(b){b.textContent='詳細';b.setAttribute('aria-expanded','false');b.disabled=false;syncDetailBottom();}}
+ function invalidate(){authSeq++;adminToken='';clearPrivate();const b=$('q42Detail');if(b){b.hidden=true;syncDetailBottom();}}
+ function close(restoreFocus=false){generation++;invalidate();selected=null;const d=$('q42Panel');if(d)d.hidden=true;if(lastFocus?.isConnected){lastFocus.setAttribute('aria-pressed','false');if(restoreFocus){lastFocus.focus({preventScroll:true});lastFocus.scrollIntoView({block:'center',behavior:'instant'});}}lastFocus=null;$('q42Message').textContent='';}
  function begin(){close();chart=null;input=null;summary=null;summaryController?.abort();summaryController=null;paintWuBuYu(false);}
  async function post(path,body,t,signal){const r=await fetch(api+path,{method:'POST',headers:{'Content-Type':'application/json',...(t?{Authorization:'Bearer '+t}:{})},body:JSON.stringify(body),cache:'no-store',credentials:'omit',redirect:'error',signal});if(!r.ok){const error=Error('API '+r.status);error.status=r.status;throw error;}return r.json();}
  function accept(result,params){chart=result;input=Object.freeze({...params});summary=null;const captured=chart;summaryController=new AbortController();post('/chart/summary',input,null,summaryController.signal).then(d=>{if(chart===captured&&d?.ok===true){summary=d;paintWuBuYu(d.wuBuYuShi===true);if(selected!==null)paintPatterns();}}).catch(()=>{});}
- function row(title,value,desc){const r=node('div',undefined,'q42-row');r.append(node('span',title,'q42-label'),node('strong',value||'—','q42-value'),node('span',desc||'暫無公開摘要','q42-desc'));return r;}
- function paintPatterns(){const box=$('q42Patterns');box.replaceChildren(node('h3','此宮格局'));const p=chart?.palaces?.find(x=>x.luoshu===selected);if(!p)return;const names=[];if(p.hasKong)names.push('旬空（原始盤面標記）');if(p.hasMa)names.push('馬星');if(summary){for(const k of ['jiudunPatterns','yinPatterns']){const a=summary[k]?.find(x=>x.luoshu===selected)?.names;if(Array.isArray(a))names.push(...a.filter(x=>typeof x==='string'));}if(summary.wuBuYuShi===true)names.push('五不遇時（全盤）');}box.append(node('p',names.length?[...new Set(names)].join('、'):'目前未見上述公開標記'));if(!summary)box.append(node('p','其他公開格局資料尚未取得。','q42-muted'));}
- function open(n,el){if(!chart||chartPending||!Number.isInteger(n))return;const p=chart.palaces?.find(x=>x.luoshu===n);if(!p)return;close();selected=n;lastFocus=el;el.setAttribute('aria-pressed','true');const d=$('q42Panel');$('q42Title').textContent=p.name.replace(/宮$/,'')+p.luoshu+'宮';$('q42Sub').textContent=`${p.dir||'中央'}・五行屬${p.wuxing||'—'}｜${input.datetime.replace('T',' ')}（${input.region}）`;
- const body=$('q42Basic');body.replaceChildren(node('p',summaries['palace:'+n]||'暫無公開摘要','q42-intro'));
- for(const [title,key,kind] of [['天盤干','tian','stem'],['地盤干','di','stem'],['隱干','hiddenStem','stem'],['九星','xing','star'],['八門','men','door'],['八神','shen','deity']]){if(n===5&&['hiddenStem','xing','men','shen'].includes(key))continue;const val=p[key];if(!val)continue;let normalized=kind==='deity'?({'勾陳':'白虎','朱雀':'玄武','螣蛇':'騰蛇','直符':'值符'}[val]||val):val;let desc=summaries[kind+':'+normalized];if(kind==='star'&&!desc)desc='原盤星曜顯示；有效星曜依後台專業判讀。';body.append(row(title,val,desc));}
- if(n===5)body.append(node('p','中宮依既有寄宮規則呈現，不另列隱干及克應。','q42-muted'));
- else for(const [title,k] of [['天地盤克應','keying'],['隱干克應','hiddenKeying']]){const v=p[k];if(v?.type==='matched')body.append(row(title,v.label,[v.name,v.text].filter(Boolean).join('・')));}
+ function row(title,value,desc){const r=node('div',undefined,'q42-row');r.append(node('span',title,'q42-label'),node('strong',value||'—','q42-value'),node('span',desc||'','q42-desc'));return r;}
+ function paintPatterns(){const box=$('q42Patterns');box.replaceChildren(node('h3','此宮格局'));const p=chart?.palaces?.find(x=>x.luoshu===selected);if(!p)return;const names=[];if(p.hasKong)names.push('旬空');if(p.hasMa)names.push('馬星');if(summary){for(const k of ['jiudunPatterns','yinPatterns']){const a=summary[k]?.find(x=>x.luoshu===selected)?.names;if(Array.isArray(a))names.push(...a.filter(x=>typeof x==='string'));}if(summary.wuBuYuShi===true)names.push('五不遇時（全盤）');}box.append(node('p',names.length?[...new Set(names)].join('、'):'無'));if(!summary)box.append(node('p','其他格局資料尚未取得。','q42-muted'));}
+ function open(n,el){if(!chart||chartPending||!Number.isInteger(n))return;const p=chart.palaces?.find(x=>x.luoshu===n);if(!p)return;close();selected=n;lastFocus=el;el.setAttribute('aria-pressed','true');const d=$('q42Panel');$('q42Title').textContent=p.name.replace(/宮$/,'')+p.luoshu+'宮';$('q42Sub').textContent=`${p.dir||'中央'}・${p.wuxing||'—'}`;
+ const body=$('q42Basic');const intro=summaries['palace:'+n];body.replaceChildren();if(intro)body.append(node('p',n===5?intro:intro.replace(/^[^。]+。/,''),'q42-intro'));
+ for(const [title,key,kind] of [['天盤干','tian','stem'],['地盤干','di','stem'],['隱干','hiddenStem','stem'],['九星','xing','star'],['八門','men','door'],['八神','shen','deity']]){if(n===5&&['hiddenStem','xing','men','shen'].includes(key))continue;const val=p[key];if(!val)continue;let normalized=kind==='deity'?({'勾陳':'白虎','朱雀':'玄武','螣蛇':'騰蛇','直符':'值符'}[val]||val):val;let desc=summaries[kind+':'+normalized]?.replace(/實際判讀須配合所問事項及其他盤象。|實際判讀需配合全盤。|需配合全盤及問事方向。|傳統取象及延伸方向：/g,'');if(kind==='star'&&!desc)desc='原盤星曜顯示。';body.append(row(title,val,desc));}
+ if(n!==5)for(const [title,k] of [['天地盤克應','keying'],['隱干克應','hiddenKeying']]){const v=p[k];if(v?.type==='matched')body.append(row(title,v.label,[v.name,v.text].filter(Boolean).join('・')));}
  paintPatterns();d.hidden=false;const bounds=d.getBoundingClientRect();if(bounds.top>innerHeight-120||bounds.top<80)d.scrollIntoView({block:'start',behavior:'instant'});void checkAdmin();}
  async function checkAdmin(){invalidate();const t=token(),seq=authSeq,g=generation;const current=()=>seq===authSeq&&g===generation&&token()===t&&!$('q42Panel').hidden;if(selected===null||!originAllowed()||!/^dhs_[A-Za-z0-9_-]{43}$/.test(t))return;
- let status=0;try{const d=await post('/admin/status',{},t,AbortSignal.timeout(6000));if(!current())return;if(d?.ok===true&&d.admin===true){adminToken=t;$('q42Detail').hidden=false;$('q42Message').textContent='';return;}status=403;}catch(e){status=e.status||0;}
+ let status=0;try{const d=await post('/admin/status',{},t,AbortSignal.timeout(6000));if(!current())return;if(d?.ok===true&&d.admin===true){adminToken=t;$('q42Detail').hidden=false;syncDetailBottom();$('q42Message').textContent='';return;}status=403;}catch(e){status=e.status||0;}
  // The member endpoint is used only for an owner-facing diagnostic, never authorization.
  try{const memberApi='https://member-api.ezgocpu.workers.dev';const r=await fetch(memberApi+'/auth/session',{headers:{Accept:'application/json',Authorization:'Bearer '+t},cache:'no-store',credentials:'omit',redirect:'error',signal:AbortSignal.timeout(6000)});const d=await r.json();if(!current()||!r.ok||d?.success!==true||d.authenticated!==true||d.member?.email!=='ezgocpu@gmail.com')return;const message=status===503?'管理員詳細功能尚未完成後台授權設定（503）。請核對 Workers 綁定及 D1。':status===404?'管理員詳細 API 尚未更新（404）。':status===401||status===403?'管理員尚未通過授權驗證。請登出後重新使用 Google 登入；若仍無法顯示，請核對後台設定。':'管理員詳細服務暫時無法連線，請稍後重試。';$('q42Message').textContent=message;}catch{/* no disclosure or access on failed verification */}
  }
@@ -2317,10 +2356,10 @@ const Q42=(()=>{
   box.hidden=false;
  }
 
- async function toggle(){const b=$('q42Detail');if(!adminToken||token()!==adminToken||selected===null||!originAllowed()){invalidate();return;}if(!$('q42Private').hidden||b.disabled){clearPrivate();return;}const t=adminToken,n=selected,g=generation,seq=++detailSeq,params=input,p=chart.palaces.find(x=>x.luoshu===n);controller=new AbortController();const currentController=controller;const timer=setTimeout(()=>currentController.abort(),10000);b.disabled=true;b.textContent='讀取中…';try{const d=await post('/admin/palace',{...params,palace:n,mode:null},t,currentController.signal);if(seq!==detailSeq||g!==generation||token()!==t||$('q42Panel').hidden)return;if(d?.ok!==true||d.detail?.luoshu!==n||JSON.stringify(d.detail.raw)!==JSON.stringify(p))throw Error('資料與目前宮位不符');showDetail(d.professionalView);b.textContent='收合';b.setAttribute('aria-expanded','true');$('q42Private').scrollIntoView({block:'start',behavior:'instant'});}catch{if(seq===detailSeq&&g===generation){invalidate();$('q42Message').textContent='詳細資料未取得，請確認管理員登入後重新開啟宮位。';}}finally{clearTimeout(timer);if(seq===detailSeq){b.disabled=false;controller=null;}}}
- function setup(){const d=$('q42Panel');$('q42Close').addEventListener('click',()=>close(true));$('q42Detail').addEventListener('click',toggle);const clear=()=>{invalidate();if(!d.hidden)$('q42Message').textContent='';};window.addEventListener('storage',e=>{if(e.key===null||e.key===sessionKey||e.key==='divinationhub-auth-event'){clear();if(!d.hidden&&!document.hidden)void checkAdmin();}});window.addEventListener('pagehide',clear);window.addEventListener('pageshow',e=>{if(e.persisted){clear();if(!d.hidden)void checkAdmin();}});document.addEventListener('visibilitychange',()=>{if(document.hidden)clear();else if(!d.hidden)void checkAdmin();});$('dhSharedMemberLogout')?.addEventListener('click',clear,true);document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!d.hidden&&d.contains(document.activeElement)){close(true);}});}
+ async function toggle(){const b=$('q42Detail');if(!adminToken||token()!==adminToken||selected===null||!originAllowed()){invalidate();return;}if(!$('q42Private').hidden||b.disabled){clearPrivate();$('q42Panel').scrollIntoView({block:'start',behavior:'instant'});b.focus({preventScroll:true});return;}const t=adminToken,n=selected,g=generation,seq=++detailSeq,params=input,p=chart.palaces.find(x=>x.luoshu===n);controller=new AbortController();const currentController=controller;const timer=setTimeout(()=>currentController.abort(),10000);b.disabled=true;b.textContent='讀取中…';syncDetailBottom();try{const d=await post('/admin/palace',{...params,palace:n,mode:null},t,currentController.signal);if(seq!==detailSeq||g!==generation||token()!==t||$('q42Panel').hidden)return;if(d?.ok!==true||d.detail?.luoshu!==n||JSON.stringify(d.detail.raw)!==JSON.stringify(p))throw Error('資料與目前宮位不符');showDetail(d.professionalView);b.textContent='收合';b.setAttribute('aria-expanded','true');syncDetailBottom();$('q42Private').scrollIntoView({block:'start',behavior:'instant'});}catch{if(seq===detailSeq&&g===generation){invalidate();$('q42Message').textContent='詳細資料未取得，請確認管理員登入後重新開啟宮位。';}}finally{clearTimeout(timer);if(seq===detailSeq){b.disabled=false;controller=null;syncDetailBottom();}}}
+ function setup(){const d=$('q42Panel');$('q42Close').addEventListener('click',()=>close(true));$('q42CloseBottom').addEventListener('click',()=>close(true));$('q42Detail').addEventListener('click',toggle);$('q42DetailBottom').addEventListener('click',toggle);syncDetailBottom();const clear=()=>{invalidate();if(!d.hidden)$('q42Message').textContent='';};window.addEventListener('storage',e=>{if(e.key===null||e.key===sessionKey||e.key==='divinationhub-auth-event'){clear();if(!d.hidden&&!document.hidden)void checkAdmin();}});window.addEventListener('pagehide',clear);window.addEventListener('pageshow',e=>{if(e.persisted){clear();if(!d.hidden)void checkAdmin();}});document.addEventListener('visibilitychange',()=>{if(document.hidden)clear();else if(!d.hidden)void checkAdmin();});$('dhSharedMemberLogout')?.addEventListener('click',clear,true);document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!d.hidden&&d.contains(document.activeElement)){close(true);}});}
  document.addEventListener('DOMContentLoaded',setup);
- function bind(card,n){card.setAttribute('role','button');card.tabIndex=0;card.setAttribute('aria-controls','q42Panel');card.setAttribute('aria-pressed','false');card.setAttribute('aria-label',card.querySelector('.name')?.textContent+'簡介');const run=()=>{$('q42Message').textContent='';open(n,card);};card.addEventListener('click',run);card.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();run();}});}
+ function bind(card,n){card.setAttribute('role','button');card.tabIndex=0;card.setAttribute('aria-controls','q42Panel');card.setAttribute('aria-pressed','false');card.setAttribute('aria-label',card.querySelector('.name')?.textContent+'簡介');const run=()=>{if(selected===n&&!$('q42Panel').hidden){close(true);return;}$('q42Message').textContent='';open(n,card);};card.addEventListener('click',run);card.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();run();}});}
  return {begin,accept,bind};
 })();
 
