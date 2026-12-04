@@ -1897,6 +1897,13 @@ html[data-theme="light"] .dh-unified-tools>a.dh-nav-current{
 #qimenTool .toolbar.qm-chart-toolbar .qm-chart-custom #btnPaipan{grid-column:2;grid-row:2}
 #qmManualJu{font:inherit;font-size:16px;color:#eef4fb;background:#0d1421;color-scheme:dark;border:1px solid rgba(133,162,198,.2);border-radius:10px;min-height:44px;width:100%;padding:8px;box-sizing:border-box}
 </style>
+<style id="qm-ai-quota-inline-style">
+#qimenAIBox #qimenAIFee{margin:7px 0 0;text-align:center;font-size:.83rem;line-height:1.45;color:#d4c7b9;overflow-wrap:anywhere}
+#qimenAIFee .qm-fee-free{color:#f2cb87}#qimenAIFee .qm-fee-shared{color:#8bd8d7}
+#qimenAIRunText{min-width:0;white-space:normal;overflow-wrap:anywhere;line-height:1.45;text-align:center}
+@media(max-width:900px){#qimenAIBox #qimenAIFee{font-size:.78rem;margin-top:6px}#qimenAIBox #qimenAIRun{padding:10px 8px;font-size:.96rem}}
+@media(max-width:350px){#qimenAIBox #qimenAIRun{font-size:.87rem}#qimenAIBox #qimenAIFee{font-size:.73rem}}
+</style>
 </head>
 <body class="dh-qimen-member">
   <header class="page-topbar">
@@ -1984,7 +1991,8 @@ html[data-theme="light"] .dh-unified-tools>a.dh-nav-current{
     <select id="qimenAIGender"></select><select id="qimenAIStage"></select><select id="qimenAIRelation"></select><select id="qimenAIContact"></select>
     <select id="qimenAIWorkType"></select><select id="qimenAIEmployment"></select>
   </div>
-  <button type="button" id="qimenAIRun" hidden disabled aria-busy="false"><span id="qimenAISpinner" hidden aria-hidden="true"></span><span id="qimenAIRunText">AI 解讀</span></button>
+  <button type="button" id="qimenAIRun" hidden disabled aria-busy="false" aria-describedby="qimenAIFee"><span id="qimenAISpinner" hidden aria-hidden="true"></span><span id="qimenAIRunText">開始 AI 占卜解讀</span></button>
+  <p id="qimenAIFee" hidden aria-live="polite">正在查詢 AI 解讀額度…</p>
   <p id="qimenAIStatus" role="status" aria-live="polite">請先完成排盤，再選擇占卜題目。</p>
   <article id="qimenAIResult" hidden aria-label="AI 解讀結果"></article>
   <section id="qimenAIHistory" aria-label="解讀操作" hidden>
@@ -2047,7 +2055,7 @@ const QimenAI=(()=>{
   const route=path(),pos=route.indexOf(step);if(pos<0){step='question';}
   // Exact step count is not yet known before selecting a branch; display current step only.
   stepCount.textContent=step==='review'?'選擇完成':'第 '+(route.indexOf(step)+1)+' 步';back.hidden=step==='question';back.disabled=busy;
-  $('qimenAIWizard').dataset.step=step;stepTitle.textContent=stepTitles[step];review.hidden=step!=='review';choices.hidden=step==='review';run.hidden=step!=='review';
+  $('qimenAIWizard').dataset.step=step;stepTitle.textContent=stepTitles[step];review.hidden=step!=='review';choices.hidden=step==='review';run.hidden=step!=='review';$('qimenAIFee').hidden=run.hidden;
   const el=stepFields[step],key=step+'|'+(el?Array.from(el.options).map(o=>o.value+':'+o.text).join('|')+'|'+el.value:'');
   if(renderedStep!==step||renderedKey!==key){
    choices.replaceChildren();
@@ -2082,7 +2090,7 @@ const QimenAI=(()=>{
  function validRecord(r){return r&&['01','02','03','04','05'].includes(r.questionId)&&['single','triple'].includes(r.mode)&&typeof r.title==='string'&&typeof r.datetime==='string'&&typeof r.region==='string'&&typeof r.savedAt==='string'&&typeof r.chart==='string'&&validSections(r.sections,r.mode);}
  try{const old=JSON.parse(sessionStorage.getItem(storageKey)||'[]');if(Array.isArray(old))records=old.filter(validRecord);}catch{notice.hidden=false;notice.textContent='無法讀取暫存紀錄。';}
  function save(){try{sessionStorage.setItem(storageKey,JSON.stringify(records));notice.textContent="";notice.hidden=true;}catch{notice.hidden=false;notice.textContent='暫存不可用，請先下載 TXT。';}}
- function sync(){renderWizard();run.disabled=busy||!input||step!=='review'||!contextValue();q.disabled=busy;controls.forEach(el=>el.disabled=busy);runText.textContent=busy?'AI 解讀中…':'AI 解讀';spinner.hidden=!busy;run.setAttribute('aria-busy',String(busy));one.disabled=selected<0;history.hidden=selected<0&&!failures.length&&notice.hidden;clear.disabled=busy||(!records.length&&!failures.length);}
+ function sync(){renderWizard();run.disabled=busy||!input||step!=='review'||!contextValue();q.disabled=busy;controls.forEach(el=>el.disabled=busy);runText.textContent=busy?'AI 解讀中…':(run.dataset.quotaLabel||'開始 AI 占卜解讀');spinner.hidden=!busy;run.setAttribute('aria-busy',String(busy));one.disabled=selected<0;history.hidden=selected<0&&!failures.length&&notice.hidden;clear.disabled=busy||(!records.length&&!failures.length);}
  function begin(){input=null;chartText='';sync();if(!busy)status.textContent='正在排盤，請稍候。';}
  function publicChart(c){if(!c)return '';const keys=['地區','經度','真太陽時','節氣','三元','局數','四柱','旬首','旬空','馬星','值符','值使','值符落宮'];const lines=keys.map(k=>k+'：'+String(c.info?.[k]??'—'));for(const p of c.palaces||[]){lines.push('',`${p.name??''} ${p.luoshu??''}宮｜${p.dir??''}｜${p.wuxing??''}`,`天盤：${p.tian??'—'}｜地盤：${p.di??'—'}｜隱干：${p.hiddenStem??'—'}`,`九星：${p.xing??'—'}｜八門：${p.men??'—'}｜八神：${p.shen??'—'}`,`原始盤面標記：${p.hasKong?'旬空 ':''}${p.hasMa?'馬星':''}`);for(const [label,k] of [['天地盤克應',p.keying],['隱干克應',p.hiddenKeying]])if(k?.type==='matched')lines.push(label+'：'+[k.label,k.name,k.text].filter(Boolean).join('｜'));}return lines.join('\n');}
  function accept(v,c){input=Object.freeze({...v});chartText=publicChart(c);sync();if(!busy)status.textContent='';}
@@ -2432,22 +2440,43 @@ document.addEventListener('DOMContentLoaded',()=>{
  const $=id=>document.getElementById(id),button=$('qmQuotaRefresh'),free=$('qmQuotaFree'),shared=$('qmQuotaShared'),cycle=$('qmQuotaCycle'),note=$('qmQuotaNote');
  const token=()=>{try{const t=localStorage.getItem(key)||'';return /^dhs_[A-Za-z0-9_-]{43}$/.test(t)?t:'';}catch{return '';}};
  let seq=0,active=null;
+ const run=$('qimenAIRun'),runText=$('qimenAIRunText'),fee=$('qimenAIFee');
+ // Same verified quota response feeds both displays. Admin display is not an authorization grant.
+ function paint(label,message,amounts){
+  run.dataset.quotaLabel=label;
+  if(run.getAttribute('aria-busy')!=='true')runText.textContent=label;
+  fee.replaceChildren();
+  if(amounts){const a=document.createElement('span'),b=document.createElement('span');a.className='qm-fee-free';b.className='qm-fee-shared';a.textContent='免費 AI '+amounts[0]+' 次';b.textContent='會員共用 AI '+amounts[1]+' 次';fee.append(a,'｜',b);if(message)fee.append('（'+message+'）');}
+  else fee.textContent=message;
+ }
+ const baseLabel='開始 AI 占卜解讀';
+ async function adminStatus(t,signal){
+  try{const r=await fetch(QIMEN_API_URL.replace(/\/chart$/,'')+'/admin/status',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json',Authorization:'Bearer '+t},body:'{}',cache:'no-store',credentials:'omit',redirect:'error',signal});
+   if(r.status===401||r.status===403)return false;
+   if(!r.ok)return null;
+   const d=await r.json();return d?.ok===true&&d.admin===true?true:null;
+  }catch{return null;}
+ }
  function clear(){free.textContent='— / — 次';shared.textContent='— 次';cycle.textContent='每 — 天補充，不累積';}
- function guest(){clear();note.textContent='';const a=document.createElement('a');a.href='member.html?return='+encodeURIComponent(location.pathname+location.search+location.hash);a.textContent='免費登入會員';a.style.color='#9be4df';note.append('AI 解讀須先',a,'，登入後查看額度。');}
+ function guest(){clear();paint('登入會員後開始 AI 解讀','AI 解讀須先登入會員');note.textContent='';const a=document.createElement('a');a.href='member.html?return='+encodeURIComponent(location.pathname+location.search+location.hash);a.textContent='免費登入會員';a.style.color='#9be4df';note.append('AI 解讀須先',a,'，登入後查看額度。');}
  async function refresh(){
   const id=++seq,t=token();if(active)active.abort();active=null;clear();button.disabled=false;
   if(!t){guest();return;}
-  const controller=new AbortController();active=controller;button.disabled=true;note.textContent='正在讀取會員額度…';
+  const controller=new AbortController();active=controller;button.disabled=true;note.textContent='正在讀取會員額度…';paint(baseLabel,'正在查詢 AI 解讀額度…');
   const timer=setTimeout(()=>controller.abort(),10000),current=()=>id===seq&&t===token();
   try{
-   const r=await fetch(api,{headers:{Accept:'application/json',Authorization:'Bearer '+t},cache:'no-store',credentials:'omit',redirect:'error',signal:controller.signal});
+   const [r,isAdmin]=await Promise.all([fetch(api,{headers:{Accept:'application/json',Authorization:'Bearer '+t},cache:'no-store',credentials:'omit',redirect:'error',signal:controller.signal}),adminStatus(t,controller.signal)]);
    if(!current())return;if(r.status===401){guest();return;}
    const j=await r.json();if(!current())return;
    const a=j?.freeQuota?.ai,w=j?.wallet?.ai;
    if(!r.ok||!j.success||!a||![a.remaining,a.limit,a.days,w].every(Number.isSafeInteger)||a.remaining<0||a.remaining>a.limit||a.limit>1000||a.days<1||a.days>365||w<0)throw Error('INVALID_QUOTA');
    free.textContent=a.remaining+' / '+a.limit+' 次';cycle.textContent='每 '+a.days+' 天補充，不累積';shared.textContent=w+' 次';
    note.textContent=j.billingEnabled===true?'':'額度服務尚未完成更新。';
-  }catch(e){if(current()){clear();note.textContent='額度暫時無法讀取，請稍後更新。';}}
+   if(isAdmin===true)paint(baseLabel+'｜不扣點','管理員測試模式｜不扣點');
+   else if(j.billingEnabled!==true)paint(baseLabel,'AI 額度服務尚未完成更新');
+   else if(isAdmin===null)paint(baseLabel,'扣點依後端身分驗證',[a.remaining,w]);
+   else paint(baseLabel+'｜扣 1 次','',[a.remaining,w]);
+  }catch(e){if(current()){clear();paint(baseLabel,'AI 額度尚未確認，請先更新額度');note.textContent='額度暫時無法讀取，請稍後更新。';}}
   finally{clearTimeout(timer);if(id===seq){active=null;button.disabled=false;if(t!==token())void refresh();}}
  }
  button.addEventListener('click',refresh);window.addEventListener('storage',e=>{if(e.key===null||e.key===key||e.key==='divinationhub-auth-event')void refresh();});
