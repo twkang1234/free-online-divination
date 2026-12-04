@@ -686,7 +686,7 @@ td.muted{color:var(--muted)}
         <p class="dh-qc-intro">測字與生命靈數的「定期免費」額度已正式與此處連動；八字、塔羅、易經等尚未接入本中心的工具仍由各自 Worker 管理，儲存不會改變它們的現行額度。<strong>按「確認並儲存」後，新設定立即寫入並生效</strong>；平常定期免費額度仍按各自週期於台灣時間 00:00 補充，未用完的免費次數不累積。調整週期可能改變目前週期區間，不會另外贈送點數或清除已用紀錄。</p>
         <div class="dh-qc-toolbar"><button type="button" class="btn secondary" id="dhQcReload">讀取目前設定</button><span id="dhQcUpdated" class="dh-qc-muted">尚未讀取</span></div>
         <div class="dh-qc-scroll"><table class="dh-qc-table"><thead><tr><th>工具／類型</th><th>訪客補充次數</th><th>訪客每幾天</th><th>會員補充次數</th><th>會員每幾天</th></tr></thead><tbody id="dhQcRows"><tr><td colspan="5">展開後載入設定…</td></tr></tbody></table></div>
-        <p class="dh-qc-help">次數可填 0～1000（0＝不提供定期免費額度）；週期可填 1～365 天。生命靈數計算預設每日 5 次；已登入會員的生命靈數 AI 預設每 3 天 1 次，訪客 AI 預設 0 次。五行規則保留原設定；其他工具原有額度不變。</p>
+        <p class="dh-qc-help">次數可填 0～1000（0＝不提供定期免費額度）；週期可填 1～365 天。生命靈數計算預設每日 5 次；已登入會員的生命靈數 AI 預設每 3 天 1 次，訪客 AI 預設 0 次。奇門排盤完全免費，僅會員 AI 可設定定期免費次數及週期；奇門扣點尚未啟用。五行規則保留原設定；其他工具原有額度不變。</p>
         <div class="dh-qc-gifts"><h3>新會員一次性共用贈送</h3><div class="dh-qc-gift-fields"><label>共用工具贈送次數<input id="dhQcGiftTool" type="number" min="0" max="1000" step="1" value="10"></label><label>共用 AI 贈送次數<input id="dhQcGiftAi" type="number" min="0" max="1000" step="1" value="10"></label></div><p class="dh-qc-help">只影響尚未獲得初始贈送的新會員；既有會員餘額、付費餘額、人工贈送不受影響。</p></div>
         <div class="dh-qc-actions"><button type="button" class="btn" id="dhQcSave" disabled>確認並儲存額度設定</button><span id="dhQcStatus" role="status" aria-live="polite">請先讀取設定。</span></div>
         <details class="dh-qc-history"><summary>最近修改紀錄</summary><div id="dhQcHistory">尚未讀取</div></details>
@@ -1002,7 +1002,7 @@ function fmtPaymentTime(t){
 
 
 // === Central quota configuration admin editor ===
-const DH_QC_SERVICES=[['bazi','tool','八字｜排盤'],['bazi','ai','八字｜AI 解讀'],['tarot','tool','塔羅｜抽牌'],['tarot','ai','塔羅｜AI 解讀'],['yijing','tool','易經｜起卦'],['yijing','ai','易經｜AI 解卦'],['cezi','tool','測字｜深度測字'],['cezi','ai','測字｜AI 解讀'],['wuxing','tool','五行｜站內查詢'],['wuxing','ai','五行｜AI 解讀'],['numerology','tool','生命靈數｜計算'],['numerology','ai','生命靈數｜AI 解讀']];
+const DH_QC_SERVICES=[['bazi','tool','八字｜排盤'],['bazi','ai','八字｜AI 解讀'],['tarot','tool','塔羅｜抽牌'],['tarot','ai','塔羅｜AI 解讀'],['yijing','tool','易經｜起卦'],['yijing','ai','易經｜AI 解卦'],['cezi','tool','測字｜深度測字'],['cezi','ai','測字｜AI 解讀'],['wuxing','tool','五行｜站內查詢'],['wuxing','ai','五行｜AI 解讀'],['numerology','tool','生命靈數｜計算'],['numerology','ai','生命靈數｜AI 解讀'],['qimen','ai','奇門｜AI 解讀']];
 let dhQcRevision=null,dhQcBusy=false;
 function dhQcSetStatus(s){const e=document.getElementById('dhQcStatus');if(e)e.textContent=s}
 async function dhQcRequest(method='GET',body){
@@ -1013,7 +1013,7 @@ function dhQcCell(k,field,value){const td=document.createElement('td'),input=doc
 function dhQcRender(d){
  dhQcRevision=d.revision;const tbody=document.getElementById('dhQcRows');tbody.replaceChildren();const map=new Map(d.rows.map(x=>[x.key,x]));
  for(const [tool,kind,name] of DH_QC_SERVICES){const tr=document.createElement('tr'),heading=document.createElement('td');heading.textContent=name;tr.append(heading);
-  for(const role of ['guest','member']){const k=`${tool}.${kind}.${role}`,info=map.get(k);if(!info)throw Error('缺少規則：'+k);
+  for(const role of ['guest','member']){if(tool==='qimen'&&role==='guest'){const td=document.createElement('td');td.colSpan=2;td.textContent='須登入會員';tr.append(td);continue;}const k=`${tool}.${kind}.${role}`,info=map.get(k);if(!info)throw Error('缺少規則：'+k);
    tr.append(dhQcCell(k,'limit',info.pending?.limit??info.limit));tr.append(dhQcCell(k,'days',info.pending?.days??info.days));
    const note=document.createElement('small');note.style.display='block';note.style.color='#99aac4';note.textContent=info.pending?`舊版排程 ${info.pending.at}（儲存即套用）`:`下次補充 ${info.nextAt}`;tr.lastChild.append(note);
   }tbody.append(tr);
@@ -1037,7 +1037,7 @@ document.getElementById('dhQcSave')?.addEventListener('click',async()=>{
   rows.push({key:k,limit,days:n});
  }
  const tool=Number(document.getElementById('dhQcGiftTool').value),ai=Number(document.getElementById('dhQcGiftAi').value);
- if(rows.length!==DH_QC_SERVICES.length*2||![tool,ai].every(x=>Number.isSafeInteger(x)&&x>=0&&x<=1000)){dhQcSetStatus('表單不完整或贈送額度超出範圍。');return}
+ if(rows.length!==DH_QC_SERVICES.length*2-1||![tool,ai].every(x=>Number.isSafeInteger(x)&&x>=0&&x<=1000)){dhQcSetStatus('表單不完整或贈送額度超出範圍。');return}
  if(!confirm('確認立即套用額度設定？已接入本中心的工具將依新上限與週期計算；修改週期天數可能改變目前週期的剩餘次數。既有會員錢包餘額及人工贈送不會重置。'))return;
  dhQcBusy=true;document.getElementById('dhQcSave').disabled=true;dhQcSetStatus('正在安全儲存設定…');
  try{const result=await dhQcRequest('POST',{revision:dhQcRevision,rows,gifts:{tool,ai}});await dhQcLoadAfterSave();dhQcSetStatus(result.unchanged?'設定未改變。':`已立即儲存 ${result.changed?.length||0} 項調整（D1 設定已更新）。已接入本中心的 Worker 將依新規則計算；未接入的工具仍依其原有規則。`)}
