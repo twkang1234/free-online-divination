@@ -1841,6 +1841,21 @@ html[data-theme="light"] .dh-unified-tools>a.dh-nav-current{
 }
 @media(prefers-reduced-motion:reduce){#qimenTool #palaceGrid .palace[role=button]{transition:none;transform:none!important}}
 </style>
+<style id="qimen-rwd-01e">
+/* One-time, non-layout-changing click affordance; respects reduced motion. */
+#qimenTool #palaceGrid .palace.rwd01e-guide[role=button]::after{
+  content:"";position:absolute;inset:0;z-index:5;pointer-events:none;
+  border:2px solid #ffda91;border-radius:inherit;
+  box-shadow:inset 0 0 14px rgba(255,194,107,.42);
+  opacity:0;animation:qimenRwd01eFrame .64s ease-in-out var(--rwd01e-delay,0s) 1;
+}
+@keyframes qimenRwd01eFrame{0%,100%{opacity:0}45%,60%{opacity:1}}
+#qimenTool .q42a-hint.rwd01e-guide{animation:qimenRwd01eHint .9s ease-in-out 7}
+@keyframes qimenRwd01eHint{0%,100%{color:#e7c78f;text-shadow:none}50%{color:#fff2b8;text-shadow:0 0 9px #e5b05c,0 0 2px #ffdd8b}}
+@media(prefers-reduced-motion:reduce){
+  #qimenTool #palaceGrid .palace.rwd01e-guide[role=button]::after,#qimenTool .q42a-hint.rwd01e-guide{animation:none}
+}
+</style>
 </head>
 <body class="dh-qimen-member">
   <header class="page-topbar">
@@ -2363,6 +2378,44 @@ const Q42=(()=>{
  return {begin,accept,bind};
 })();
 
+</script>
+<script id="qimen-rwd-01e-guide">
+(() => {
+  const grid=document.getElementById('palaceGrid');
+  const hint=grid?.nextElementSibling;
+  if(!grid||!hint?.classList.contains('q42a-hint'))return;
+  const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
+  if(reduced.matches)return;
+  let gridSeen=false,hintSeen=false,gridStarted=false,hintStarted=false;
+  let observer,mutation;
+  const start=()=>{
+    if(reduced.matches||grid.querySelectorAll('.palace[role=button]').length!==9)return;
+    if(gridSeen&&!gridStarted){
+      gridStarted=true;
+      const cards=[...grid.querySelectorAll('.palace[role=button]')];
+      cards.forEach((card,i)=>{card.style.setProperty('--rwd01e-delay',`${(i*.64).toFixed(2)}s`);card.classList.add('rwd01e-guide');});
+      cards.forEach(card=>card.addEventListener('animationend',function done(e){if(e.animationName!=='qimenRwd01eFrame')return;card.classList.remove('rwd01e-guide');card.style.removeProperty('--rwd01e-delay');card.removeEventListener('animationend',done);}));
+    }
+    if(hintSeen&&!hintStarted){
+      hintStarted=true;hint.classList.add('rwd01e-guide');
+      hint.addEventListener('animationend',function done(e){if(e.animationName!=='qimenRwd01eHint')return;hint.classList.remove('rwd01e-guide');hint.removeEventListener('animationend',done);});
+    }
+    if(gridStarted&&hintStarted){observer?.disconnect();mutation?.disconnect();}
+  };
+  mutation=new MutationObserver(start);
+  mutation.observe(grid,{childList:true,subtree:true});
+  if('IntersectionObserver' in window){
+    observer=new IntersectionObserver(entries=>{
+      for(const entry of entries){
+        if(!entry.isIntersecting||entry.intersectionRatio<.25)continue;
+        if(entry.target===grid)gridSeen=true;
+        if(entry.target===hint)hintSeen=true;
+      }
+      start();
+    },{threshold:.25});
+    observer.observe(grid);observer.observe(hint);
+  }else{gridSeen=hintSeen=true;start();}
+})();
 </script>
 </body>
 </html>
