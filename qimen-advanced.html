@@ -1868,6 +1868,7 @@ html[data-theme="light"] .dh-unified-tools>a.dh-nav-current{
 #qimenQuota .qm-quota-cell strong{font-size:1.07rem;line-height:1.35;color:#f2cb87;font-variant-numeric:tabular-nums}
 #qimenQuota .qm-quota-shared strong{color:#8bd8d7}
 #qimenQuota .qm-quota-purchase{align-self:flex-end;margin-top:auto;font-size:.68rem;line-height:1.35;white-space:nowrap;padding:3px 6px;border:1px solid #56888e;border-radius:6px;color:#9be4df;text-decoration:none}
+#qimenQuota .qm-quota-note:empty{display:none}
 #qimenQuota .qm-quota-note{font-size:.68rem;color:#a99e91;margin:6px 0 0;line-height:1.3}
 #qimenTool .toolbar.qm-chart-toolbar{display:flex;flex-direction:column;align-items:stretch;gap:6px;padding:10px 12px}
 #qimenTool .qm-chart-status{text-align:center;font-size:.84rem;line-height:1.4;color:#a4b5c7;font-weight:650}
@@ -2127,11 +2128,12 @@ const QimenAI=(()=>{
  failureDownload.addEventListener('click',()=>{if(!authToken()||authToken()!==diagnosticOwner){clearDiagnostics();return;}if(!failures.length)return;const text='一念奇門｜AI 失敗私人診斷（請勿公開）\n共 '+failures.length+' 筆\n\n'+failures.map((f,i)=>['========== 第 '+(i+1)+' 筆 ==========','題目：'+f.title,'起盤時間：'+f.datetime,'地區：'+f.region,'錯誤：'+f.error,'追蹤編號：'+f.diagnostic.traceId,'驗收錯誤代碼：'+f.diagnostic.failureCode,'AI 通道：'+(f.diagnostic.channel||'未取得'),'原始回覆截斷：'+String(f.diagnostic.rawTruncated),'判讀宮位：'+JSON.stringify(f.diagnostic.primaryPalaces),'【實際提示詞】',f.diagnostic.prompt,'【原始 AI 回覆】',f.diagnostic.rawModelReply??'未取得'].join('\n')).join('\n\n');const url=URL.createObjectURL(new Blob(['\uFEFF',text],{type:'text/plain;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='qimen_AI_失敗'+failures.length+'筆_'+stamp()+'.txt';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);});
  one.addEventListener('click',()=>{if(selected>=0)download(records[selected]);});
  clear.addEventListener('click',()=>{if(busy||(!records.length&&!failures.length)||!window.confirm('確定清除本分頁所有解讀紀錄？請先下載需要保留的 TXT。'))return;clearDiagnostics();records=[];selected=-1;result.replaceChildren();result.hidden=true;save();refresh();status.textContent='紀錄已清除，可繼續解讀。';});
+ let pendingBilling=null;
  run.addEventListener('click',async()=>{
   const context=contextValue();if(busy||!input||!context||step!=='review')return;
   const v={...input,questionId:q.value,mode:'single',context},title=q.options[q.selectedIndex].textContent+'｜'+contextLabel(context,q.value),capturedChart=chartText;busy=true;sync();status.textContent='AI 解讀中…';
   const token=authToken();if(token!==diagnosticOwner)clearDiagnostics();
-  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),220000);
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),240000);
   try{
    if(!token){location.assign('member.html?return='+encodeURIComponent(location.pathname+location.search+location.hash));return;}
    const session=await fetch('https://member-api.ezgocpu.workers.dev/auth/session',{headers:{Accept:'application/json',Authorization:'Bearer '+token},cache:'no-store',credentials:'omit',redirect:'error',signal:controller.signal});
@@ -2142,8 +2144,21 @@ const QimenAI=(()=>{
    if(!auth?.success)throw Error('會員驗證暫時無法連線，請稍後再試。');
    if(!auth.authenticated||!auth.member?.sub){location.assign('member.html?return='+encodeURIComponent(location.pathname+location.search+location.hash));return;}
    if(token!==authToken())throw Error('登入狀態已變更，請重新操作。');
-   const r=await fetch(QIMEN_API_URL.replace(/\/chart$/,'')+'/ai/reading',{method:'POST',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify(v),signal:controller.signal,cache:'no-store',credentials:'omit',redirect:'error'});
-   let d;try{d=await r.json();}catch{throw Error('AI 接口尚未更新或暫時無法連線（'+r.status+'）。');}
+   const signature=JSON.stringify(v);
+   if(!pendingBilling||pendingBilling.token!==token||pendingBilling.signature!==signature)pendingBilling={token,signature,id:crypto.randomUUID(),confirmed:false};
+   const send=()=>fetch(QIMEN_API_URL.replace(/\/chart$/,'')+'/ai/reading',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({...v,operationId:pendingBilling.id,confirmShared:pendingBilling.confirmed,clientSurface:matchMedia('(max-width:900px)').matches?'mobile':'desktop'}),signal:controller.signal,cache:'no-store',credentials:'omit',redirect:'error'});
+   let r=await send(),d;try{d=await r.json();}catch{throw Error('AI 接口尚未更新或暫時無法連線（'+r.status+'）。');}
+   if(token!==authToken())throw Error('登入狀態已變更，請重新操作。');
+   if(d.code==='SHARED_AI_CONFIRM_REQUIRED'){
+    if(!window.confirm('免費 AI 額度已用完，是否使用會員共用 AI 額度 1 次？')){pendingBilling=null;status.textContent='已取消，未扣除額度。';return;}
+    if(token!==authToken())throw Error('登入狀態已變更，請重新操作。');
+    pendingBilling.confirmed=true;r=await send();d=await r.json();
+   }
+   if(token!==authToken())throw Error('登入狀態已變更，請重新操作。');
+   if(d.code==='LOGIN_REQUIRED'){pendingBilling=null;location.assign('member.html?return='+encodeURIComponent(location.pathname+location.search+location.hash));return;}
+   if(d.code==='SHARED_AI_EMPTY'){pendingBilling=null;status.textContent='免費及會員共用 AI 額度皆已用完。';const link=document.createElement('a');link.href='pricing.html';link.textContent=' 前往加購方案';status.append(link);return;}
+   if(!r.ok||!d.ok){if(!['AI_PENDING','BILLING_UNAVAILABLE'].includes(d.code)&&r.status!==503)pendingBilling=null;}
+
    if(!r.ok||!d.ok){
     const x=d.diagnostic;
     if(token&&token===authToken()&&token===diagnosticOwner&&x?.version===1&&typeof x.prompt==='string'&&typeof x.failureCode==='string'&&typeof x.traceId==='string'){
@@ -2152,9 +2167,9 @@ const QimenAI=(()=>{
     throw Error(typeof d.error==='string'?d.error:'AI 解讀失敗。');
    }
    if(d.questionId!==v.questionId||d.mode!==v.mode||JSON.stringify(d.context)!==JSON.stringify(v.context)||d.datetime!==v.datetime||d.region!==v.region||d.manualJu!==v.manualJu||!validSections(d.sections,v.mode))throw Error('AI 回覆與本次盤面不符。');
-   const rec={...v,title,savedAt:new Date().toISOString(),chart:capturedChart,sections:d.sections.map(s=>({id:s.id,body:s.body})),...(validMeta(d.meta)?{meta:d.meta}:{})};records.push(rec);if(token&&token===authToken()&&token===diagnosticOwner&&d.diagnostic?.version===1&&typeof d.diagnostic.prompt==='string'&&typeof d.diagnostic.rawModelReply==='string')diagnostics.set(rec,d.diagnostic);save();show(records.length-1);status.textContent='';
+   const rec={...v,title,savedAt:new Date().toISOString(),chart:capturedChart,sections:d.sections.map(s=>({id:s.id,body:s.body})),...(validMeta(d.meta)?{meta:d.meta}:{})};records.push(rec);if(token&&token===authToken()&&token===diagnosticOwner&&d.diagnostic?.version===1&&typeof d.diagnostic.prompt==='string'&&typeof d.diagnostic.rawModelReply==='string')diagnostics.set(rec,d.diagnostic);save();show(records.length-1);pendingBilling=null;status.textContent='';
   }catch(e){status.textContent=(e.name==='AbortError'?'AI 解讀逾時，請稍後再試。':String(e.message||'AI 解讀失敗，請重試。'))+(records.length?' 先前紀錄仍保留。':'');}
-  finally{clearTimeout(timer);busy=false;sync();}
+  finally{clearTimeout(timer);busy=false;sync();window.dispatchEvent(new Event('qm-quota-refresh'));}
  });
  if(records.length)show(records.length-1);else refresh();return {begin,accept};
 })();
@@ -2431,12 +2446,12 @@ document.addEventListener('DOMContentLoaded',()=>{
    const a=j?.freeQuota?.ai,w=j?.wallet?.ai;
    if(!r.ok||!j.success||!a||![a.remaining,a.limit,a.days,w].every(Number.isSafeInteger)||a.remaining<0||a.remaining>a.limit||a.limit>1000||a.days<1||a.days>365||w<0)throw Error('INVALID_QUOTA');
    free.textContent=a.remaining+' / '+a.limit+' 次';cycle.textContent='每 '+a.days+' 天補充，不累積';shared.textContent=w+' 次';
-   note.textContent=j.billingEnabled===true?'':'額度顯示已串接，AI 扣點尚未啟用。';
+   note.textContent=j.billingEnabled===true?'':'額度服務尚未完成更新。';
   }catch(e){if(current()){clear();note.textContent='額度暫時無法讀取，請稍後更新。';}}
   finally{clearTimeout(timer);if(id===seq){active=null;button.disabled=false;if(t!==token())void refresh();}}
  }
  button.addEventListener('click',refresh);window.addEventListener('storage',e=>{if(e.key===null||e.key===key||e.key==='divinationhub-auth-event')void refresh();});
- window.addEventListener('pageshow',refresh);document.addEventListener('visibilitychange',()=>{if(!document.hidden)void refresh();});void refresh();
+ window.addEventListener('qm-quota-refresh',refresh);window.addEventListener('pageshow',refresh);document.addEventListener('visibilitychange',()=>{if(!document.hidden)void refresh();});void refresh();
 })();
 </script>
 <script id="q42-ui">
