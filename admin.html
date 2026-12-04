@@ -696,7 +696,7 @@ td.muted{color:var(--muted)}
     <details class="section member-usage-box" id="memberUsagePanel">
       <summary><span>會員實際使用排行榜 <small style="font-weight:500;color:#93a4b8">（預設展開｜依成功使用排行）</small></span></summary>
       <div class="member-usage-body">
-        <p class="member-usage-note">僅統計已登入會員成功完成的排盤、抽牌、起卦、生命靈數計算或第二階段深度測字；自動登入、單純開頁不計入。此為可獨立關閉的次要功能，不影響原有的全站工具統計或 AI 服務。<strong>八字、塔羅、易經、測字、五行、六爻、生命靈數皆支援會員成功使用事件；新增功能偏好僅完整模式記錄，不回填歷史。</strong> 使用地區顯示會員最近一次成功使用時的 Cloudflare 連線國家／地區；舊資料不回推，VPN 可能影響判定。</p>
+        <p class="member-usage-note">僅統計已登入會員成功完成的排盤、抽牌、起卦、生命靈數計算、第二階段深度測字或奇門擇吉搜尋；自動登入、單純開頁不計入。此為可獨立關閉的次要功能，不影響原有的全站工具統計或 AI 服務。<strong>八字、塔羅、易經、測字、五行、六爻、生命靈數、奇門皆支援會員成功使用事件；新增功能偏好僅完整模式記錄，不回填歷史。</strong> 使用地區顯示會員最近一次成功使用時的 Cloudflare 連線國家／地區；舊資料不回推，VPN 可能影響判定。</p>
         <div class="member-usage-settings">
           <div class="member-usage-settings-head"><strong style="font-size:.86rem">統計模式</strong><span class="member-usage-status" id="memberUsageModeTime">尚未讀取設定</span></div>
           <div class="member-usage-fields">
@@ -733,7 +733,7 @@ td.muted{color:var(--muted)}
       <div class="member-usage-body">
         <p class="member-usage-note">僅在完整模式統計已登入會員的固定功能代碼，不蒐集出生資料、占卜內容或自訂題目。全站熱門排行排除「AI 提問分析」設定的測試信箱；點擊數不等於成功閱讀或實際扣點。新增紀錄從新版部署後開始累計。</p>
         <div class="member-usage-fields" style="margin:12px 0;flex-wrap:wrap">
-          <label for="dhFeatureTool">工具</label><select id="dhFeatureTool"><option value="all">全部</option><option value="wuxing">五行</option><option value="bazi">八字</option><option value="tarot">塔羅</option><option value="yijing">易經</option><option value="cezi">測字</option><option value="liuyao">六爻</option><option value="numerology">生命靈數</option></select>
+          <label for="dhFeatureTool">工具</label><select id="dhFeatureTool"><option value="all">全部</option><option value="qimen">奇門</option><option value="wuxing">五行</option><option value="bazi">八字</option><option value="tarot">塔羅</option><option value="yijing">易經</option><option value="cezi">測字</option><option value="liuyao">六爻</option><option value="numerology">生命靈數</option></select>
           <label for="dhFeatureAction">事件</label><select id="dhFeatureAction"><option value="all">全部</option><option value="click">點擊／選擇</option><option value="view">成功開啟</option><option value="complete">完成操作</option><option value="unlock">成功新解鎖</option></select>
           <label for="dhFeaturePeriod">期間</label><select id="dhFeaturePeriod"><option value="today">今天</option><option value="3days">近三天</option><option value="week">本週</option><option value="month">本月</option><option value="all">歷史至今</option></select>
           <button type="button" class="btn secondary" id="dhFeatureReload">重新查詢</button>
@@ -1561,6 +1561,7 @@ const dhFeatureTopicNames={social:'人際關係',growth:'個人成長',study:'�
 
 function dhFeatureLabel(tool,feature){
  const f=String(feature||'');
+ if(tool==='qimen')return ({"simple-now":"簡單排盤｜即時更新起盤","simple-custom":"簡單排盤｜自選時間起盤","simple-region":"簡單排盤｜切換校正起盤","advanced-now":"專業排盤｜即時更新起盤","advanced-custom":"專業排盤｜自選時間起盤","advanced-ju":"專業排盤｜指定局數起盤","search-7":"擇吉搜尋｜7天","search-30":"擇吉搜尋｜30天","search-90":"擇吉搜尋｜90天"})[f]||f;
  if(tool==='numerology')return ({"full":"綜合命盤","career":"事業職場","love":"感情婚姻","wealth":"財富金錢","health":"健康與能量","family":"原生家庭","talent":"天賦學習","social":"人際社交","lifestyle":"生活與旅遊","colors":"幸運色與水晶","spirit":"靈魂與業力","timing":"流年流月流日","stage":"人生四階段","custom":"自訂提問","followup":"AI追問","calculate":"生命靈數計算"})[f]||f;
  if(tool==='liuyao'){const m=/^topic-(\d+)$/.exec(f);if(m)return ["感情關係","工作事業","金錢財運","考試學業","家庭房產","健康照護","官司糾紛","人生抉擇","創業副業","人際貴人","出行遷移","失物尋找"][Number(m[1])]||f;if(f==='guided')return '固定題起卦';if(f==='custom')return '自訂題起卦';}
  if(tool==='wuxing'&&f.startsWith('ai-')){
@@ -1626,7 +1627,7 @@ async function loadMemberUsageLeaderboard(preserveStatus=false){
     const r=await usageAdminRequest('/admin/member-usage/leaderboard?period='+encodeURIComponent(memberUsagePeriod)+'&limit='+encodeURIComponent(limit));
     if(seq!==memberUsageRequestSeq||!$('memberUsagePanel').open)return;
     if(!r.rows?.length){$('memberUsageResults').textContent='這段期間尚無可顯示的會員成功使用紀錄。請確認已啟用「精簡」或「完整」模式，再以一般登入會員成功使用工具。';return}
-    $('memberUsageResults').innerHTML=`<table aria-label="會員起盤排行榜"><thead><tr><th>排名</th><th>會員</th><th>使用地區</th><th class="mobile-hide">最近使用</th><th>起盤</th><th class="mobile-hide">章節瀏覽</th><th class="mobile-hide">AI 成功</th><th>詳細</th></tr></thead><tbody>${r.rows.map((m,i)=>`<tr><td>${i+1}</td><td>${esc(m.name||'—')}<small style="display:block;color:#91a2b5;overflow-wrap:anywhere">${esc(m.email||'')}</small></td><td class="member-usage-country${usageCountryLabel(m.countryCode)?'':' unknown'}" title="最近成功使用時的連線地區（非國籍）">${esc(usageCountryLabel(m.countryCode)||'尚未記錄')}</td><td class="mobile-hide muted">${fmt(m.lastUsedAt)}</td><td><strong>${Number(m.castCount||0)}</strong></td><td class="mobile-hide">${Number(m.viewCount||0)}</td><td class="mobile-hide">${Number(m.aiCount||0)}</td><td><button class="btn secondary" type="button" data-usage-member="${esc(m.googleSub)}">查看</button></td></tr>`).join('')}</tbody></table>`;
+    $('memberUsageResults').innerHTML=`<table aria-label="會員起盤排行榜"><thead><tr><th>排名</th><th>會員</th><th>使用地區</th><th class="mobile-hide">最近使用</th><th>起盤／使用</th><th class="mobile-hide">章節瀏覽</th><th class="mobile-hide">AI 成功</th><th>詳細</th></tr></thead><tbody>${r.rows.map((m,i)=>`<tr><td>${i+1}</td><td>${esc(m.name||'—')}<small style="display:block;color:#91a2b5;overflow-wrap:anywhere">${esc(m.email||'')}</small></td><td class="member-usage-country${usageCountryLabel(m.countryCode)?'':' unknown'}" title="最近成功使用時的連線地區（非國籍）">${esc(usageCountryLabel(m.countryCode)||'尚未記錄')}</td><td class="mobile-hide muted">${fmt(m.lastUsedAt)}</td><td><strong>${Number(m.castCount||0)}</strong></td><td class="mobile-hide">${Number(m.viewCount||0)}</td><td class="mobile-hide">${Number(m.aiCount||0)}</td><td><button class="btn secondary" type="button" data-usage-member="${esc(m.googleSub)}">查看</button></td></tr>`).join('')}</tbody></table>`;
     for(const btn of $('memberUsageResults').querySelectorAll('[data-usage-member]'))btn.addEventListener('click',()=>loadMemberUsageDetails(btn.dataset.usageMember));
   }catch(e){if(seq===memberUsageRequestSeq){$('memberUsageResults').textContent='讀取排行榜失敗';usageStatus(e.message,true)}}
 }
@@ -1645,9 +1646,9 @@ async function loadMemberUsageDetails(sub){
     const r=await usageAdminRequest('/admin/member-usage/member?sub='+encodeURIComponent(sub)+'&period='+encodeURIComponent(memberUsagePeriod));
     if(seq!==memberUsageRequestSeq||!$('memberUsagePanel').open)return;
     el.innerHTML=`<div class="detail-title"><h3>${esc(r.member?.name||'會員')}｜${esc(r.member?.email||'')}</h3><button type="button" class="btn secondary" id="memberUsageCloseDetail">收合明細</button></div>
-      <div class="member-usage-note">${r.activeDays==null?'歷史至今僅顯示累計次數（日統計採 90 天循環保留），不提供無法確定的活躍天數。':'此期間成功起盤的活躍使用天數：'+Number(r.activeDays)+' 天'}</div>
+      <div class="member-usage-note">${r.activeDays==null?'歷史至今僅顯示累計次數（日統計採 90 天循環保留），不提供無法確定的活躍天數。':'此期間成功起盤／工具操作的活躍使用天數：'+Number(r.activeDays)+' 天'}</div>
       <div class="member-usage-note">舊彙總缺少逐次識別碼，AI 累計採保守下限；可核對的逐次 AI 紀錄共 ${Number(r.verifiedAiCount||0)} 次。無可信會員歸屬的來源不列入已驗證次數。新版後端確認成功且按操作去重：${Number(r.confirmedNewAiCount||0)} 次（獨立核對值，不與舊彙總相加）。${r.detailsTruncated?'分類明細僅顯示前100組；不代表完整總數。':''}</div>
-      <table><thead><tr><th>工具</th><th>操作分類</th><th>起盤</th><th>章節瀏覽</th><th>AI 成功</th></tr></thead><tbody>${r.details?.length?r.details.map(x=>`<tr><td>${esc(usageToolNames[x.tool]||x.tool)}</td><td>${esc(usageCategoryLabel(x))}</td><td>${Number(x.castCount||0)}</td><td>${Number(x.viewCount||0)}</td><td>${Number(x.aiCount||0)}</td></tr>`).join(''):'<tr><td colspan="5">目前沒有使用紀錄</td></tr>'}</tbody></table>
+      <table><thead><tr><th>工具</th><th>操作分類</th><th>起盤／使用</th><th>章節瀏覽</th><th>AI 成功</th></tr></thead><tbody>${r.details?.length?r.details.map(x=>`<tr><td>${esc(usageToolNames[x.tool]||x.tool)}</td><td>${esc(usageCategoryLabel(x))}</td><td>${Number(x.castCount||0)}</td><td>${Number(x.viewCount||0)}</td><td>${Number(x.aiCount||0)}</td></tr>`).join(''):'<tr><td colspan="5">目前沒有使用紀錄</td></tr>'}</tbody></table>
       <details class="aiq-member-history"><summary>AI 成功時間／裝置來源（最近 120 筆）</summary><div class="table-wrap"><table><thead><tr><th>工具</th><th>分類</th><th>類型</th><th>裝置</th><th>時間</th></tr></thead><tbody>${(r.aiEvents||[]).length?r.aiEvents.map(x=>`<tr><td>${esc(usageToolNames[x.tool]||x.tool)}</td><td>${esc(aiqCategoryName(x.category)||'未細分')}</td><td>${x.kind==='followup'?'追問':'首次解讀'}</td><td>${esc(aiqClientSurfaceName(x.clientSurface))}</td><td>${fmt(x.createdAt)}</td></tr>`).join(''):'<tr><td colspan="5">無可核對的逐次 AI 成功紀錄</td></tr>'}</tbody></table></div>${r.aiEventsTruncated?'<p class="aiq-muted">僅顯示最近 120 筆，總次數不受此限制。</p>':''}</details>
       <details class="aiq-member-history" id="dhMemberFeatureHistory"><summary>各功能點擊／閱讀／完成／解鎖明細</summary><div id="dhMemberFeatureRows">展開後查詢。</div></details><details class="aiq-member-history" id="aiqMemberHistory"><summary>AI 解讀題目明細（點擊展開）</summary><div id="aiqMemberHistoryRows" class="aiq-muted">展開後才查詢成功提問紀錄。</div></details>`;
     const fpanel=$('dhMemberFeatureHistory');

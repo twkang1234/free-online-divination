@@ -2235,7 +2235,19 @@ function nowLocalStr(){
   return `${d.getUTCFullYear()}-${pad(d.getUTCMonth()+1)}-${pad(d.getUTCDate())}T${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())}`;
 }
 function safe(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-async function paipan(){
+// Qimen usage statistics: optional, member-only, never touches billing or chart data.
+const qmUsageCategories=Object.freeze({"simple-now":"簡單排盤｜即時更新起盤","simple-custom":"簡單排盤｜自選時間起盤","simple-region":"簡單排盤｜切換校正起盤","advanced-now":"專業排盤｜即時更新起盤","advanced-custom":"專業排盤｜自選時間起盤","advanced-ju":"專業排盤｜指定局數起盤","search-7":"擇吉搜尋｜7天","search-30":"擇吉搜尋｜30天","search-90":"擇吉搜尋｜90天"});
+function qmUsageSession(){try{const t=localStorage.getItem('divinationhub-auth-session-v1')||'';return /^dhs_[A-Za-z0-9_-]{43}$/.test(t)?t:'';}catch{return '';}}
+function qmUsageStart(feature){try{const token=qmUsageSession();return token&&Object.hasOwn(qmUsageCategories,feature)?{token,feature,id:crypto.randomUUID()}:null;}catch{return null;}}
+function qmUsageComplete(event){try{
+ if(!event||event.token!==qmUsageSession())return;
+ const eventAt=Date.now(), common={tool:'qimen',count:1,eventId:event.id,eventAt};
+ const send=(path,body)=>fetch('https://member-api.ezgocpu.workers.dev'+path,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+event.token},credentials:'omit',cache:'no-store',redirect:'error',keepalive:true,body:JSON.stringify(body)}).catch(()=>{});
+ void send('/member-usage/record',{...common,event:'cast',category:qmUsageCategories[event.feature]});
+ void send('/member-feature/record',{...common,feature:event.feature,action:'complete'});
+ }catch{/* Statistics never interrupts the user operation. */}}
+
+async function paipan(usageFeature){
   const timeStr=document.getElementById('qTime').value;
   if(!timeStr){alert('請選擇時間');return;}
   const seq=++paipanSeq;
@@ -2246,6 +2258,7 @@ async function paipan(){
   const juValue=requestedLive?'':document.getElementById('qmManualJu').value;
   const manualJu=juValue===''?undefined:Number(juValue);
   const params={datetime:timeStr,region:requestRegion,...(manualJu!==undefined?{manualJu}:{})};
+  const usageEvent=qmUsageStart(usageFeature==='advanced-custom'&&manualJu!==undefined?'advanced-ju':usageFeature);
   chartPending=true;lastAttempt=Date.now();
   const info=document.getElementById('panInfo');
   const notice=document.getElementById('noticeBar');
@@ -2267,6 +2280,7 @@ async function paipan(){
     notice.textContent='';
     qmAppliedTime=timeStr;qmAppliedJu=manualJu;
     qmChartState(requestedLive?'網頁已依目前時間自動起局':'已依指定時間起局','ok',qmAppliedTime);
+    qmUsageComplete(usageEvent);
     if(requestedLive){lastOffset=Number(result.offset)||0;lastLiveSlot=liveSlot(timeStr,lastOffset);}
   }catch(e){
     if(seq!==paipanSeq)return;
@@ -2332,9 +2346,9 @@ function renderGrid(palaces){
 document.addEventListener('DOMContentLoaded',()=>{
   document.getElementById('qTime').value=nowLocalStr();
   document.getElementById('qmCustomToggle').addEventListener('click',()=>qmToggleCustom(document.getElementById('qmCustomTime').hidden));
-  document.getElementById('btnPaipan').addEventListener('click',()=>{if(!document.getElementById('qTime').value){alert('請選擇時間');return;}liveMode=false;qmToggleCustom(false);paipan();});
+  document.getElementById('btnPaipan').addEventListener('click',()=>{if(!document.getElementById('qTime').value){alert('請選擇時間');return;}liveMode=false;qmToggleCustom(false);paipan('advanced-custom');});
   document.getElementById('btnNow').addEventListener('click',()=>{
-    qmToggleCustom(false);liveMode=true;document.getElementById('qTime').value=nowLocalStr();paipan();
+    qmToggleCustom(false);liveMode=true;document.getElementById('qTime').value=nowLocalStr();paipan('advanced-now');
   });
   paipan();
   setInterval(checkLiveChart,10000);
