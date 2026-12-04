@@ -1779,6 +1779,29 @@ html[data-theme="light"] .dh-unified-tools>a.dh-nav-current{
   #qimenAIHistory button{min-height:44px}
 }
 </style>
+<style id="qimen-rwd-01c">
+/* RWD-01-C: only mobile time controls and AI question selector. */
+#qimenTool .rwd01c-mobile{display:none}
+@media(max-width:900px){
+  #qimenTool .tool-heading{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);padding:0;margin:0;white-space:nowrap;pointer-events:none}
+  #qimenTool .toolbar{grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:3px 6px;padding:7px 8px}
+  #qimenTool .toolbar .field{grid-column:1;grid-row:1;min-width:0}
+  #qimenTool .toolbar .field label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0;white-space:nowrap}
+  #qimenTool .toolbar #qTime{min-height:44px;padding:5px 6px;font-size:16px;width:100%;min-width:0}
+  #qimenTool .toolbar #btnPaipan{grid-column:2;grid-row:1;width:auto;min-width:52px;min-height:44px;padding:6px 8px;white-space:nowrap}
+  #qimenTool .toolbar .rwd01c-mobile{display:inline}
+  #qimenTool .toolbar .rwd01c-zone{grid-column:1;grid-row:2;font-size:.78rem;color:#9ca8bc;line-height:1.4}
+  #qimenTool .toolbar #btnNow{grid-column:2;grid-row:2;width:auto;min-height:40px;justify-self:end;background:none;border:0;box-shadow:none;padding:4px 0;color:#87eaf0;white-space:nowrap;font-size:.8rem;transform:none}
+  #qimenTool .toolbar #btnNow .rwd01c-desktop{display:none}
+  #qimenAIBox #qimenAIStepCount{display:none}
+  #qimenAIBox .qimenAIWizardTop:has(#qimenAIBack[hidden]){display:none}
+  #qimenAIBox #qimenAIWizard[data-step="question"] #qimenAIStepTitle{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0;white-space:nowrap}
+  #qimenAIBox:has(#qimenAIWizard[data-step="question"]) h2{margin-bottom:6px}
+  #qimenAIBox #qimenAIWizard[data-step="question"] #qimenAIChoices{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+  #qimenAIBox #qimenAIWizard[data-step="question"] .qimenAIChoice{min-height:44px;padding:6px 4px;text-align:center;line-height:1.35}
+  #qimenAIBox .rwd01c-choice-number{display:none}
+}
+</style>
 </head>
 <body class="dh-qimen-member">
   <header class="page-topbar">
@@ -1830,7 +1853,8 @@ html[data-theme="light"] .dh-unified-tools>a.dh-nav-current{
           <input type="datetime-local" id="qTime" step="1">
         </div>
         <button class="btn" id="btnPaipan" type="button">起 局</button>
-        <button class="btn ghost" id="btnNow" type="button">用現在時間</button>
+        <span class="rwd01c-mobile rwd01c-zone">台北真太陽時</span>
+        <button class="btn ghost" id="btnNow" type="button"><span class="rwd01c-desktop">用現在時間</span><span class="rwd01c-mobile">現在時間</span></button>
 
       </div>
 
@@ -1917,11 +1941,11 @@ const QimenAI=(()=>{
   const route=path(),pos=route.indexOf(step);if(pos<0){step='question';}
   // Exact step count is not yet known before selecting a branch; display current step only.
   stepCount.textContent=step==='review'?'選擇完成':'第 '+(route.indexOf(step)+1)+' 步';back.hidden=step==='question';back.disabled=busy;
-  stepTitle.textContent=stepTitles[step];review.hidden=step!=='review';choices.hidden=step==='review';run.hidden=step!=='review';
+  $('qimenAIWizard').dataset.step=step;stepTitle.textContent=stepTitles[step];review.hidden=step!=='review';choices.hidden=step==='review';run.hidden=step!=='review';
   const el=stepFields[step],key=step+'|'+(el?Array.from(el.options).map(o=>o.value+':'+o.text).join('|')+'|'+el.value:'');
   if(renderedStep!==step||renderedKey!==key){
    choices.replaceChildren();
-   if(el){for(const opt of el.options){if(!opt.value)continue;const btn=document.createElement('button');btn.type='button';btn.className='qimenAIChoice';btn.textContent=step==='contact'&&opt.value==='unknown'?'略過／不確定':opt.textContent;btn.dataset.value=opt.value;btn.setAttribute('aria-pressed',String(opt.value===el.value));btn.addEventListener('click',()=>choose(opt.value));choices.append(btn);}}
+   if(el){for(const opt of el.options){if(!opt.value)continue;const btn=document.createElement('button');btn.type='button';btn.className='qimenAIChoice';btn.textContent=step==='contact'&&opt.value==='unknown'?'略過／不確定':opt.textContent;if(step==='question'){const number=document.createElement('span');number.className='rwd01c-choice-number';const match=opt.textContent.match(/^(\d+\s+)(.*)$/u);if(match){number.textContent=match[1];btn.replaceChildren(number,document.createTextNode(match[2]));}}btn.dataset.value=opt.value;btn.setAttribute('aria-pressed',String(opt.value===el.value));btn.addEventListener('click',()=>choose(opt.value));choices.append(btn);}}
    if(step==='work'){const hint=document.createElement('p');hint.className='qimenAIWizardHint';hint.textContent='限受僱工作，不包含創業或經商。';choices.append(hint);}
    renderedStep=step;renderedKey=key;
   }
