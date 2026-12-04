@@ -2130,6 +2130,28 @@ html[data-theme="light"] .dh-unified-tools>a.dh-nav-current{
 <style id="qm-chart-clean01">
   #qimenTool #noticeBar[hidden]{display:none!important}
 </style>
+
+<style id="qm-home-mobile-cast01">
+#qimenTool .qm-home-cast-mobile{display:none}
+@media(max-width:900px){
+ #qimenTool .tool-heading{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);padding:0;margin:0;white-space:nowrap;pointer-events:none}
+ #qimenTool #qmHomeCastToolbar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:8px;align-items:stretch}
+ #qimenTool .qm-home-cast-mobile{grid-column:1/-1;display:grid;gap:5px;min-width:0}
+ #qimenTool .qm-home-cast-status{text-align:center;font-size:.84rem;line-height:1.4;color:#a4b5c7;font-weight:650}
+ #qimenTool .qm-home-cast-status[data-state=ok]{color:#75d9ad}
+ #qimenTool .qm-home-cast-status[data-state=error]{color:#ff9da2}
+ #qimenTool .qm-home-cast-time{display:flex;justify-content:center;align-items:baseline;gap:7px;flex-wrap:wrap;font-size:.78rem;color:#9ca8bc;line-height:1.4}
+ #qimenTool .qm-home-cast-time strong{font-size:.97rem;color:#efcf91;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+ #qimenTool .qm-home-cast-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;width:100%}
+ #qimenTool #qmHomeNow,#qimenTool #qmHomeCustomToggle{width:100%;min-width:0;min-height:44px;padding:7px 4px;font-size:.84rem;white-space:normal;letter-spacing:0;line-height:1.35;transform:none;box-shadow:none}
+ #qimenTool #qmHomeCastToolbar>#btnNow{display:none!important}
+ #qimenTool #qmHomeCastToolbar:not(.qm-home-custom-open)>:is(.field,#btnPaipan,.region-bar){display:none!important}
+ #qimenTool #qmHomeCastToolbar.qm-home-custom-open>.field{grid-column:1/-1;border-top:1px solid #2c3541;padding-top:8px;margin-top:2px}
+ #qimenTool #qmHomeCastToolbar.qm-home-custom-open>.region-bar{grid-column:1/-1;grid-row:3}
+ #qimenTool #qmHomeCastToolbar.qm-home-custom-open>#btnPaipan{grid-column:1/-1;grid-row:4;min-height:44px}
+}
+@media(max-width:350px){#qimenTool #qmHomeNow,#qimenTool #qmHomeCustomToggle{font-size:.76rem}}
+</style>
 </head>
 <body class="dh-qimen-member">
   <header class="page-topbar">
@@ -2177,7 +2199,12 @@ html[data-theme="light"] .dh-unified-tools>a.dh-nav-current{
         <div class="tool-mark">TIME → SOLAR CORRECTION → NINE PALACES</div>
       </div>
 
-      <div class="toolbar">
+      <div class="toolbar" id="qmHomeCastToolbar">
+        <div class="qm-home-cast-mobile">
+          <div id="qmHomeCastStatus" class="qm-home-cast-status" role="status" aria-live="polite">正在依目前時間自動起局…</div>
+          <div class="qm-home-cast-time"><span>起局時間</span><strong id="qmHomeAppliedTime">—</strong></div>
+          <div class="qm-home-cast-actions"><button class="btn" id="qmHomeNow" type="button">即時更新起盤</button><button class="btn ghost" id="qmHomeCustomToggle" type="button" aria-expanded="false" aria-controls="qTime btnPaipan qmHomeRegionBar">自選起局時間 ▾</button></div>
+        </div>
         <div class="field">
           <label for="qTime">起局時間（北京時間）</label>
           <input type="datetime-local" id="qTime" step="1">
@@ -2185,7 +2212,7 @@ html[data-theme="light"] .dh-unified-tools>a.dh-nav-current{
         <button class="btn" id="btnPaipan" type="button">起 局</button>
         <button class="btn ghost" id="btnNow" type="button">用現在時間</button>
 
-        <div class="region-bar">
+        <div class="region-bar" id="qmHomeRegionBar">
           <span class="region-label">真太陽時地區：</span>
           <button class="region-btn active" data-region="台北" type="button">台北</button>
           <button class="region-btn" data-region="無" type="button">不校正</button>
@@ -2697,6 +2724,17 @@ const QIMEN_API_URL = 'https://qimen-api.ezgocpu.workers.dev/chart';
 let currentRegion='台北';
 let paipanSeq=0;
 let liveMode=true, chartPending=false, lastLiveSlot=null, lastOffset=0, lastAttempt=0;
+let qmHomeAppliedTime='';
+function qmHomeCustomOpen(){return qmMobileChartMedia.matches&&document.getElementById('qmHomeCastToolbar').classList.contains('qm-home-custom-open');}
+function qmHomeToggleCustom(open){
+  const toolbar=document.getElementById('qmHomeCastToolbar'),button=document.getElementById('qmHomeCustomToggle');
+  toolbar.classList.toggle('qm-home-custom-open',open);button.setAttribute('aria-expanded',String(open));button.textContent=open?'自選起局時間 ▴':'自選起局時間 ▾';
+  if(!open&&qmMobileChartMedia.matches&&toolbar.contains(document.activeElement)&&!document.activeElement.closest('.qm-home-cast-mobile'))button.focus({preventScroll:true});
+}
+function qmHomeCastState(text,state,time){
+  const status=document.getElementById('qmHomeCastStatus');status.textContent=text;status.dataset.state=state;
+  document.getElementById('qmHomeAppliedTime').textContent=time?time.replace('T',' ').replace(/-/g,'/'):'—';
+}
 // The input is Beijing/Taipei civil time (UTC+8), regardless of browser timezone.
 function liveSlot(wallTime, offset){
   const ms=Date.parse(wallTime+'+08:00');
@@ -2705,7 +2743,7 @@ function liveSlot(wallTime, offset){
   return `${corrected.getUTCFullYear()}-${corrected.getUTCMonth()+1}-${corrected.getUTCDate()}-${Math.floor((corrected.getUTCHours()+1)/2)%12}`;
 }
 function checkLiveChart(){
-  if(!liveMode||chartPending||document.hidden)return;
+  if(!liveMode||chartPending||document.hidden||qmHomeCustomOpen())return;
   const now=nowLocalStr();
   if(liveSlot(now,lastOffset)===lastLiveSlot || Date.now()-lastAttempt<30000)return;
   document.getElementById('qTime').value=now;
@@ -2783,7 +2821,7 @@ async function paipan(usageFeature){
   const seq=++paipanSeq;
   const requestedLive=liveMode;
   const usageEvent=qmUsageStart(usageFeature);
-  chartPending=true;lastAttempt=Date.now();qmMobileCloseKeying();
+  chartPending=true;lastAttempt=Date.now();qmMobileCloseKeying();qmHomeCastState('正在起局…','pending',qmHomeAppliedTime);
   resetLiveSummary('等待排盤…',true);
   document.getElementById('qimenSummaryTime').textContent='正在取得奇門盤方位…';
   const info=document.getElementById('panInfo');
@@ -2802,12 +2840,14 @@ async function paipan(usageFeature){
     qmMobileRenderInfo(result);qmMobileSyncCards();
     notice.innerHTML=result.notice||'';
     renderLiveSummary(result,timeStr,requestedLive);
+    qmHomeAppliedTime=timeStr;qmHomeCastState(requestedLive?'網頁已依目前時間自動起局':'已依指定時間起局','ok',qmHomeAppliedTime);
+    if(qmMobileChartMedia.matches&&usageFeature==='simple-custom')qmHomeToggleCustom(false);
     qmUsageComplete(usageEvent);
     if(requestedLive){lastOffset=Number(result.offset)||0;lastLiveSlot=liveSlot(timeStr,lastOffset);}
   }catch(e){
     if(seq!==paipanSeq)return;
     info.innerHTML=`<div style="color:#e07b7b">排盤錯誤：${safe(e.message||'API 無法連線')}</div>`;
-    document.getElementById('palaceGrid').innerHTML='';qmMobileResetOnError();
+    document.getElementById('palaceGrid').innerHTML='';qmMobileResetOnError();qmHomeAppliedTime='';qmHomeCastState('起局失敗，請重試','error','');
     notice.textContent='無法連線至排盤服務，請稍後重試。';
     resetLiveSummary('暫無方位資訊',false);
     document.getElementById('qimenSummaryTime').textContent='本次排盤未成功，暫無方位資訊。';
@@ -2883,6 +2923,8 @@ document.addEventListener('DOMContentLoaded',()=>{
   qmMobileChartMedia.addEventListener('change',qmMobileSyncCards);
   document.getElementById('qTime').value=nowLocalStr();
   document.getElementById('qTime').addEventListener('input',()=>{liveMode=false;});
+  document.getElementById('qmHomeCustomToggle').addEventListener('click',()=>qmHomeToggleCustom(!qmHomeCustomOpen()));
+  document.getElementById('qmHomeNow').addEventListener('click',()=>{qmHomeToggleCustom(false);document.getElementById('btnNow').click();});
   document.getElementById('btnPaipan').addEventListener('click',()=>{liveMode=false;paipan('simple-custom');});
   document.getElementById('btnNow').addEventListener('click',()=>{
     liveMode=true;document.getElementById('qTime').value=nowLocalStr();paipan('simple-now');
