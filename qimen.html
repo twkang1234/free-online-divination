@@ -2094,6 +2094,39 @@ html[data-theme="light"] .dh-unified-tools>a.dh-nav-current{
 }
 @media(max-width:340px){body.dh-qimen-member .page-topbar{gap:6px!important;padding-inline:10px!important}body.dh-qimen-member .page-topbar .topbar-left{gap:6px!important}body.dh-qimen-member .page-topbar .dh-unified-home{font-size:13px!important}body.dh-qimen-member .page-topbar .tool-switcher.dh-unified-tools{gap:11px!important}body.dh-qimen-member .page-topbar .dh-member-button{padding-inline:8px!important}.qm-mobile-encyclopedia-row{padding-inline:10px}}
 </style>
+<style id="qm-mobile-chart02">
+/* Mobile only: preserve desktop chart DOM and the API-supplied keying text. */
+#qimenTool .qm-mobile-chart-only{display:none!important}
+@media(max-width:900px){
+ #qimenTool #panInfo.qm-mobile-summary-ready{display:none}
+ #qimenTool #qmMobilePanInfo:not([hidden]){display:grid!important;grid-template-columns:minmax(0,.75fr) minmax(0,1.6fr);gap:1px;margin-bottom:8px;border-radius:10px}
+ #qimenTool #qmMobilePanInfo>.qm-pan-cell,#qimenTool .qm-pan-extra>.qm-pan-cell{min-width:0;min-height:0;padding:5px 7px;background:rgba(9,14,24,.92);color:#a6b3c7;font-size:.68rem;line-height:1.35;letter-spacing:0;overflow-wrap:anywhere}
+ #qimenTool #qmMobilePanInfo .qm-pan-cell span{font-size:clamp(.75rem,3.1vw,.94rem);margin-top:3px;line-height:1.5;letter-spacing:0;overflow-wrap:anywhere}
+ #qimenTool .qm-pan-more{grid-column:1/-1;background:#0d1420;min-width:0}
+ #qimenTool .qm-pan-more summary{cursor:pointer;text-align:center;color:#bac6d9;font-weight:600;font-size:.78rem;padding:8px;list-style:none;min-height:36px}
+ #qimenTool .qm-pan-more summary::-webkit-details-marker{display:none}
+ #qimenTool .qm-pan-more summary::after{content:' ▾';color:#f0c96b}
+ #qimenTool .qm-pan-more[open] summary::after{content:' ▴'}
+ #qimenTool .qm-pan-more summary span{display:inline;color:inherit;font-size:inherit;margin:0;font-weight:inherit}
+ #qimenTool .qm-pan-more:not([open]) .qm-pan-collapse,#qimenTool .qm-pan-more[open] .qm-pan-expand{display:none}
+ #qimenTool .qm-pan-extra{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:rgba(255,255,255,.065)}
+ #qimenTool .palace-keying{display:none}
+ #qimenTool .palace-main{flex:1;min-height:80px;border-bottom:0}
+ #qimenTool .palace[role="button"]{cursor:pointer}
+ #qimenTool .palace[role="button"]:focus-visible,#qimenTool .palace[aria-expanded="true"]{outline:2px solid #80c9d0;outline-offset:-2px}
+ #qimenTool .qm-mobile-keying-hint:not([hidden]){display:block!important;text-align:center;color:#e9c583;font-size:.8rem;margin:4px 0 10px;line-height:1.5}
+ #qimenTool #qmMobileKeying:not([hidden]){display:block!important;scroll-margin-top:76px;background:#151c26;border:1px solid #414b58;border-radius:12px;padding:14px;margin:10px 0;overflow-wrap:anywhere;color:#dce5ef}
+ #qimenTool .qm-keying-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-bottom:10px;border-bottom:1px solid #343e4b}
+ #qimenTool #qmMobileKeyingTitle{font-size:1.08rem;color:#e9c583;font-weight:800}
+ #qimenTool #qmMobileKeyingClose{min-height:40px;padding:5px 12px;border:1px solid #4b5969;border-radius:8px;color:#dce5ef;background:#1b2632;font-size:.8rem;cursor:pointer}
+ #qimenTool .qm-keying-row{padding:13px 0 4px;font-size:1rem;line-height:1.75}
+ #qimenTool .qm-keying-row+.qm-keying-row{border-top:1px solid #343e4b;margin-top:12px}
+ #qimenTool .qm-keying-label{font-size:.85rem;color:#e9c583;margin-bottom:8px}
+ #qimenTool .qm-keying-row+.qm-keying-row .qm-keying-label{color:#91d5dc}
+ #qimenTool .qm-keying-text .kh{color:#efcc8a;font-weight:760}
+ #qimenTool .qm-keying-text .empty{color:#aab7c9}
+}
+</style>
 </head>
 <body class="dh-qimen-member">
   <header class="page-topbar">
@@ -2157,7 +2190,14 @@ html[data-theme="light"] .dh-unified-tools>a.dh-nav-current{
       </div>
 
       <div class="info" id="panInfo" aria-live="polite"></div>
+      <div id="qmMobilePanInfo" class="info qm-mobile-chart-only" hidden aria-live="polite"></div>
       <div class="grid" id="palaceGrid"></div>
+      <p id="qmMobileKeyingHint" class="qm-mobile-chart-only qm-mobile-keying-hint" hidden>點擊宮位查看奇門斷語</p>
+      <section id="qmMobileKeying" class="qm-mobile-chart-only" hidden aria-labelledby="qmMobileKeyingTitle">
+        <div class="qm-keying-head"><div id="qmMobileKeyingTitle" role="heading" aria-level="3" tabindex="-1"></div><button type="button" id="qmMobileKeyingClose">收合</button></div>
+        <div class="qm-keying-row"><div class="qm-keying-label">天地盤克應</div><div id="qmMobileHeavenKeying" class="qm-keying-text"></div></div>
+        <div class="qm-keying-row"><div class="qm-keying-label">隱干克應</div><div id="qmMobileHiddenKeying" class="qm-keying-text"></div></div>
+      </section>
       <div class="notice" id="noticeBar"></div>
 
       <footer>奇門遁甲排盤 · 拆補法 · 資料僅供參考</footer>
@@ -2687,13 +2727,61 @@ function qmUsageComplete(event){try{
  void send('/member-feature/record',{...common,feature:event.feature,action:'complete'});
  }catch{/* Statistics never interrupts the user operation. */}}
 
+
+// Mobile chart presentation only. All statements come from the original rendered palace.
+const qmMobileChartMedia=window.matchMedia('(max-width:900px)');
+let qmMobileSelectedCard=null;
+function qmMobileRenderInfo(result){
+  const info=document.getElementById('qmMobilePanInfo');
+  const expanded=info.querySelector('details')?.open||false;
+  const main=['地區','真太陽時','局數','四柱'];
+  const extra=['經度','節氣','三元','旬首','旬空','馬星','值符','值使','值符落宮'];
+  const cell=key=>`<div class="qm-pan-cell">${safe(key)}<span>${safe(result.info?.[key]??'—')}</span></div>`;
+  info.innerHTML=main.map(cell).join('')+`<details class="qm-pan-more"${expanded?' open':''}><summary><span class="qm-pan-expand">更多排盤資訊</span><span class="qm-pan-collapse">收合排盤資訊</span></summary><div class="qm-pan-extra">${extra.map(cell).join('')}</div></details>`;
+  info.hidden=false;document.getElementById('panInfo').classList.add('qm-mobile-summary-ready');
+}
+function qmMobileCloseKeying(restore=false){
+  const previous=qmMobileSelectedCard;
+  if(previous)previous.setAttribute('aria-expanded','false');
+  qmMobileSelectedCard=null;document.getElementById('qmMobileKeying').hidden=true;
+  for(const id of ['qmMobileKeyingTitle','qmMobileHeavenKeying','qmMobileHiddenKeying'])document.getElementById(id).textContent='';
+  if(restore&&previous?.isConnected&&qmMobileChartMedia.matches){previous.focus({preventScroll:true});previous.scrollIntoView({block:'center',behavior:'instant'});}
+}
+function qmMobileSyncCards(){
+  const cards=[...document.querySelectorAll('#palaceGrid .palace')];
+  document.getElementById('qmMobileKeyingHint').hidden=!cards.length;
+  cards.forEach(card=>{
+    const outer=card.querySelector('.luoshu')?.textContent.trim()!=='(5)';
+    if(qmMobileChartMedia.matches&&outer){
+      card.setAttribute('role','button');card.tabIndex=0;card.setAttribute('aria-controls','qmMobileKeying');card.setAttribute('aria-expanded',String(card===qmMobileSelectedCard));
+      card.setAttribute('aria-label',card.querySelector('.name').textContent+'：查看奇門斷語');
+    }else for(const attr of ['role','tabindex','aria-controls','aria-expanded','aria-label'])card.removeAttribute(attr);
+  });
+  if(!qmMobileChartMedia.matches)qmMobileCloseKeying();
+}
+function qmMobileOpenKeying(card){
+  if(!qmMobileChartMedia.matches||chartPending||!card||card.getAttribute('role')!=='button')return;
+  qmMobileCloseKeying();qmMobileSelectedCard=card;card.setAttribute('aria-expanded','true');
+  const num=card.querySelector('.luoshu').textContent.match(/\d+/)?.[0];
+  document.getElementById('qmMobileKeyingTitle').textContent=card.querySelector('.name').textContent+'（'+(['','一','二','三','四','五','六','七','八','九'][Number(num)]||num)+'宮）';
+  const copy=(id,selector)=>{const target=document.getElementById(id),line=card.querySelector(selector);if(line)target.replaceChildren(...Array.from(line.childNodes,n=>n.cloneNode(true)));else target.textContent='（無資料）';};
+  copy('qmMobileHeavenKeying','.palace-keying .line:not(.line-hidden), .palace-keying > .empty');
+  copy('qmMobileHiddenKeying','.palace-keying .line-hidden');
+  const panel=document.getElementById('qmMobileKeying');panel.hidden=false;document.getElementById('qmMobileKeyingTitle').focus({preventScroll:true});panel.scrollIntoView({block:'start',behavior:'instant'});
+}
+function qmMobileResetOnError(){
+  document.getElementById('qmMobilePanInfo').hidden=true;
+  document.getElementById('panInfo').classList.remove('qm-mobile-summary-ready');
+  document.getElementById('qmMobileKeyingHint').hidden=true;qmMobileCloseKeying();
+}
+
 async function paipan(usageFeature){
   const timeStr=document.getElementById('qTime').value;
   if(!timeStr){alert('請選擇時間');return;}
   const seq=++paipanSeq;
   const requestedLive=liveMode;
   const usageEvent=qmUsageStart(usageFeature);
-  chartPending=true;lastAttempt=Date.now();
+  chartPending=true;lastAttempt=Date.now();qmMobileCloseKeying();
   resetLiveSummary('等待排盤…',true);
   document.getElementById('qimenSummaryTime').textContent='正在取得奇門盤方位…';
   const info=document.getElementById('panInfo');
@@ -2709,6 +2797,7 @@ async function paipan(usageFeature){
     if(!response.ok||!result.ok)throw new Error(result.error||`HTTP ${response.status}`);
     renderInfo(result);
     renderGrid(result.palaces||[]);
+    qmMobileRenderInfo(result);qmMobileSyncCards();
     notice.innerHTML=result.notice||'';
     renderLiveSummary(result,timeStr,requestedLive);
     qmUsageComplete(usageEvent);
@@ -2716,7 +2805,7 @@ async function paipan(usageFeature){
   }catch(e){
     if(seq!==paipanSeq)return;
     info.innerHTML=`<div style="color:#e07b7b">排盤錯誤：${safe(e.message||'API 無法連線')}</div>`;
-    document.getElementById('palaceGrid').innerHTML='';
+    document.getElementById('palaceGrid').innerHTML='';qmMobileResetOnError();
     notice.textContent='無法連線至排盤服務，請稍後重試。';
     resetLiveSummary('暫無方位資訊',false);
     document.getElementById('qimenSummaryTime').textContent='本次排盤未成功，暫無方位資訊。';
@@ -2785,6 +2874,11 @@ function renderGrid(palaces){
   });
 }
 document.addEventListener('DOMContentLoaded',()=>{
+  const mobileGrid=document.getElementById('palaceGrid');
+  mobileGrid.addEventListener('click',e=>qmMobileOpenKeying(e.target.closest('.palace')));
+  mobileGrid.addEventListener('keydown',e=>{if(qmMobileChartMedia.matches&&['Enter',' '].includes(e.key)&&e.target.matches('.palace[role="button"]')){e.preventDefault();qmMobileOpenKeying(e.target);}});
+  document.getElementById('qmMobileKeyingClose').addEventListener('click',()=>qmMobileCloseKeying(true));
+  qmMobileChartMedia.addEventListener('change',qmMobileSyncCards);
   document.getElementById('qTime').value=nowLocalStr();
   document.getElementById('qTime').addEventListener('input',()=>{liveMode=false;});
   document.getElementById('btnPaipan').addEventListener('click',()=>{liveMode=false;paipan('simple-custom');});
