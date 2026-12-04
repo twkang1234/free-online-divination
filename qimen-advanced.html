@@ -88,7 +88,7 @@
       },
       "featureList": [
         "即時及指定時間排盤",
-        "台北真太陽時校正與不校正模式",
+        "台北真太陽時校正",
         "九宮、八門、九星與八神",
         "天地盤干與隱干",
         "十干克應與隱干克應",
@@ -1736,6 +1736,49 @@ html[data-theme="light"] .dh-unified-tools>a.dh-nav-current{
   #qimenAIBox {padding:9px;}
 }
 </style>
+<style id="qimen-rwd-01b">
+#qimenTool .info{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:8px;border-radius:10px}
+#qimenTool .info>.pan-cell,#qimenTool .pan-extra>.pan-cell{min-width:0;min-height:0;padding:7px 10px;background:rgba(9,14,24,.92);color:#8694aa;font-size:.68rem;line-height:1.35;letter-spacing:0}
+#qimenTool .info .pan-cell span{font-size:.9rem;margin-top:3px;letter-spacing:0;overflow-wrap:anywhere}
+#qimenTool .pan-more{grid-column:1/-1;background:#0d1420;min-width:0}
+#qimenTool .pan-more summary{cursor:pointer;text-align:center;color:#bac6d9;font-size:.78rem;padding:7px;list-style:none;min-height:32px}
+#qimenTool .pan-more summary::-webkit-details-marker{display:none}
+#qimenTool .pan-more summary::after{content:' ▾';color:#f0c96b}
+#qimenTool .pan-more[open] summary::after{content:' ▴'}
+#qimenTool .pan-more summary span{display:inline;color:inherit;font-size:inherit;font-weight:600;margin:0}
+#qimenTool .pan-more:not([open]) .pan-collapse,#qimenTool .pan-more[open] .pan-expand{display:none}
+#qimenTool .pan-extra{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:rgba(255,255,255,.065)}
+#qimenTool .info>.wuBuYuInfo{grid-column:1/-1;min-height:0;padding:4px;font-size:.85rem;grid-row:2}
+#qimenTool .notice:empty,#qimenAIStatus:empty,#qimenAIHistory[hidden],#qimenAIHistoryNotice[hidden],#qimenAIDownloadFailures[hidden]{display:none!important}
+#qimenTool .tool-heading{padding-bottom:10px}
+#qimenTool .toolbar{margin-bottom:8px;padding:12px}
+#qimenTool .q42a-hint{margin:5px 0;font-size:.75rem}
+#qimenAIHistory{margin-top:10px;padding-top:6px}
+#qimenAIActions{margin:4px 0}
+#qimenAIResult{padding-top:8px}
+.page-footer{padding:18px 12px 22px}
+.rwd01b-footer-links{display:none;font-size:.75rem;margin-top:10px}
+.rwd01b-mobile-listing{display:none}
+@media(max-width:900px){
+  .page-topbar .listing-open{display:none}
+  .rwd01b-footer-links{display:block}
+  .rwd01b-mobile-listing{display:inline}
+  .page-topbar{padding-top:5px!important;padding-bottom:5px!important}
+  .q42a-nav{gap:5px;padding:7px 2px}
+  .q42a-nav a{padding:7px 8px;font-size:.8rem;flex:1;text-align:center;white-space:nowrap}
+  #worldSecond{padding-top:8px!important}
+  #qimenTool .toolbar{padding:8px;gap:6px}
+  #qimenTool .tool-heading{padding:2px 0 7px}
+  #qimenTool .info{grid-template-columns:minmax(0,.75fr) minmax(0,1.6fr)}
+  #qimenTool .info>.pan-cell,#qimenTool .pan-extra>.pan-cell{padding:5px 7px}
+  #qimenTool .info .pan-cell span{font-size:clamp(.75rem,3.1vw,.94rem)}
+  #qimenTool .info>.wuBuYuInfo{grid-row:3}
+  #qimenTool .pan-more summary{min-height:36px;padding:8px}
+  #qimenAIBox{margin:9px 0 0;padding:9px}
+  #qimenAIResult .qimenReadingBlock{padding:10px 8px}
+  #qimenAIHistory button{min-height:44px}
+}
+</style>
 </head>
 <body class="dh-qimen-member">
   <header class="page-topbar">
@@ -1762,7 +1805,7 @@ html[data-theme="light"] .dh-unified-tools>a.dh-nav-current{
       <div class="hero-kicker">QIMEN DUNJIA · ADVANCED CHART</div>
       <h1><span class="hero-title-main">奇門專業排盤</span></h1>
       <div class="hero-tagline">觀九宮・識符號・查格局</div>
-      <p class="hero-desc">選擇時間起盤，點擊任一宮位查看符號簡介與格局標記。管理員可另行查閱後台完整專業背景。</p>
+      <p class="hero-desc">選擇時間起盤，點擊宮位查看資訊。</p>
     </div>
     <div class="hero-visual" aria-label="奇門九宮概念主視覺"><div class="hero-glow"></div><div class="hero-bagua">
       <div class="hero-cell"><span class="num">01</span><span class="glyph">巽</span><span class="tag">看局勢</span></div><div class="hero-cell"><span class="num">02</span><span class="glyph">離</span><span class="tag">辨訊號</span></div><div class="hero-cell"><span class="num">03</span><span class="glyph">坤</span><span class="tag">看處境</span></div>
@@ -1777,31 +1820,25 @@ html[data-theme="light"] .dh-unified-tools>a.dh-nav-current{
       <div class="tool-heading">
         <div>
           <h2>奇門專業排盤</h2>
-          <div class="sub">拆補法 · 真太陽時（台北） · 十干克應 · 馬星 · 旬空</div>
+          <div class="sub">拆補法 · 台北真太陽時</div>
         </div>
-        <div class="tool-mark">TIME → SOLAR CORRECTION → NINE PALACES</div>
       </div>
 
       <div class="toolbar">
         <div class="field">
-          <label for="qTime">起局時間（北京時間）</label>
+          <label for="qTime">起局時間（UTC+8）</label>
           <input type="datetime-local" id="qTime" step="1">
         </div>
         <button class="btn" id="btnPaipan" type="button">起 局</button>
         <button class="btn ghost" id="btnNow" type="button">用現在時間</button>
 
-        <div class="region-bar">
-          <span class="region-label">真太陽時地區：</span>
-          <button class="region-btn active" data-region="台北" type="button">台北</button>
-          <button class="region-btn" data-region="無" type="button">不校正</button>
-        </div>
       </div>
 
       <div class="info" id="panInfo" aria-live="polite"></div>
-      <p class="q42a-hint">點擊九宮任一宮位，可查看該宮簡介；管理員登入驗證後可使用「詳細」。</p>
+      <p class="q42a-hint">點擊宮位查看資訊</p>
       <div class="grid" id="palaceGrid"></div>
       <div class="notice" id="noticeBar"></div>
-      <section id="q42Panel" hidden aria-labelledby="q42Title"><header><div><h2 id="q42Title" tabindex="-1">宮位簡介</h2><p id="q42Sub"></p></div><div class="q42-actions"><button id="q42Detail" type="button" hidden aria-expanded="false" aria-controls="q42Private">詳細</button><button id="q42Close" type="button" aria-label="收合宮位資訊">收合</button></div></header><div class="q42-main"><div id="q42Basic"></div><section id="q42Patterns"></section><p id="q42Message" role="status"></p><section id="q42Private" hidden></section><p class="q42-muted">傳統象義參考，非確定事件或吉凶預測。</p></div></section>
+      <section id="q42Panel" hidden aria-labelledby="q42Title"><header><div><h2 id="q42Title" tabindex="-1">宮位簡介</h2><p id="q42Sub"></p></div><div class="q42-actions"><button id="q42Detail" type="button" hidden aria-expanded="false" aria-controls="q42Private">詳細</button><button id="q42Close" type="button" aria-label="收合宮位資訊">收合</button></div></header><div class="q42-main"><div id="q42Basic"></div><section id="q42Patterns"></section><p id="q42Message" role="status"></p><section id="q42Private" hidden></section></div></section>
 
 
 <section id="qimenAIBox" aria-labelledby="qimenAITitle">
@@ -1819,22 +1856,18 @@ html[data-theme="light"] .dh-unified-tools>a.dh-nav-current{
   </div>
   <button type="button" id="qimenAIRun" hidden disabled aria-busy="false"><span id="qimenAISpinner" hidden aria-hidden="true"></span><span id="qimenAIRunText">AI 解讀</span></button>
   <p id="qimenAIStatus" role="status" aria-live="polite">請先完成排盤，再選擇占卜題目。</p>
-  <section id="qimenAIHistory" aria-labelledby="qimenAIHistoryTitle">
-    <h3 id="qimenAIHistoryTitle">解讀紀錄（<span id="qimenAIHistoryCount">0</span> 筆）</h3>
-    <div id="qimenAIActions"><button type="button" id="qimenAIDownloadOne" disabled>下載目前這篇 TXT</button><button type="button" id="qimenAIDownloadAll" disabled>全部紀錄下載 TXT（測試用）</button><button type="button" id="qimenAIClear" disabled>清除紀錄</button><button type="button" id="qimenAIDownloadFailures" hidden disabled>失敗診斷下載 TXT（管理員）</button></div>
-    <p id="qimenAIHistoryNotice" role="status">成功解讀會自動累積於此分頁；完整私人診斷請於管理員登入後解讀，並在重新整理或登出前批量下載。</p>
-    <details id="qimenAIHistoryDetails" hidden><summary>查看歷次解讀紀錄</summary><ul id="qimenAIHistoryList"></ul></details>
-  </section>
   <article id="qimenAIResult" hidden aria-label="AI 解讀結果"></article>
-  <p class="qimenAIHint">傳統占卜與 AI 解讀僅供參考，不代表確定事件或結果。</p>
+  <section id="qimenAIHistory" aria-label="解讀操作" hidden>
+    <div id="qimenAIActions"><button type="button" id="qimenAIDownloadOne" disabled>下載解讀 TXT</button><button type="button" id="qimenAIClear" disabled>清除紀錄</button><button type="button" id="qimenAIDownloadFailures" hidden disabled>失敗診斷下載 TXT（管理員）</button></div>
+    <p id="qimenAIHistoryNotice" role="status" hidden></p>
+  </section>
 </section>
 
-      <footer>奇門遁甲排盤 · 拆補法 · 資料僅供參考</footer>
     </main>
   </section>
 
 
-  <footer class="page-footer"><div class="qp-footer-brand">一念知機｜Divination Hub</div><nav class="qp-footer-main" aria-label="網站主要連結"><a href="index.html">免費線上占卜</a><a href="/blog/">命理知識部落格</a></nav><div class="qp-footer-heading">✧ 探索其他免費命理工具</div><nav class="qp-footer-tools" aria-label="十種免費命理工具"><a href="qimen.html">奇門</a><a href="tarot.html">塔羅</a><a href="bazi.html">八字</a><a href="ziwei.html">紫微</a><a href="meihua.html">梅花</a><a href="liuyao.html">六爻</a><a href="yijing.html">易經64卦</a><a href="cezi.html">測字</a><a href="wuxing.html">五行</a><a href="numerology.html">生命靈數</a></nav><div class="qp-footer-copy">© 一念知機｜免費線上奇門遁甲排盤</div></footer>
+  <footer class="page-footer"><div class="qp-footer-heading">✧ 探索其他免費命理工具</div><nav class="qp-footer-tools" aria-label="十種免費命理工具"><a href="qimen.html">奇門</a><a href="tarot.html">塔羅</a><a href="bazi.html">八字</a><a href="ziwei.html">紫微</a><a href="meihua.html">梅花</a><a href="liuyao.html">六爻</a><a href="yijing.html">易經64卦</a><a href="cezi.html">測字</a><a href="wuxing.html">五行</a><a href="numerology.html">生命靈數</a></nav><div class="rwd01b-footer-links"><a href="apply-listing.html?from=qimen" class="rwd01b-mobile-listing">申請刊登</a></div><div class="qp-footer-copy">© 一念知機｜免費線上奇門遁甲排盤</div></footer>
 
 
 
@@ -1845,7 +1878,7 @@ html[data-theme="light"] .dh-unified-tools>a.dh-nav-current{
 
 <script id="qimen-ai-ui">
 const QimenAI=(()=>{
- const $=id=>document.getElementById(id),q=$('qimenAIQuestion'),run=$('qimenAIRun'),status=$('qimenAIStatus'),result=$('qimenAIResult'),spinner=$('qimenAISpinner'),runText=$('qimenAIRunText'),one=$('qimenAIDownloadOne'),all=$('qimenAIDownloadAll'),clear=$('qimenAIClear'),list=$('qimenAIHistoryList'),notice=$('qimenAIHistoryNotice'),details=$('qimenAIHistoryDetails');
+ const $=id=>document.getElementById(id),q=$('qimenAIQuestion'),run=$('qimenAIRun'),status=$('qimenAIStatus'),result=$('qimenAIResult'),spinner=$('qimenAISpinner'),runText=$('qimenAIRunText'),one=$('qimenAIDownloadOne'),clear=$('qimenAIClear'),notice=$('qimenAIHistoryNotice'),history=$('qimenAIHistory');
  const ctx={"gender":{"male":"男性","female":"女性","other":"其他","undisclosed":"不透露"},"stage":{"single":"單身","dating":"情侶","married":"夫妻"},"relation":{"single":{"none":"沒有特定對象","target":"有特定心儀對象","ambiguous":"雙方處於曖昧階段"},"dating":{"normal":"目前交往正常","cold":"感情冷淡、疏遠","conflict":"爭吵、冷戰或關係不佳","breakup":"已分手，想知道能否復合"},"married":{"normal":"目前婚姻正常","cold":"夫妻感情冷淡、疏遠","conflict":"夫妻關係不佳","separated":"目前分居","divorced":"已離婚，想知道能否復合"}},"partnerGender":{"unknown":"未提供／不確定","male":"男性","female":"女性","other":"其他"},"contact":{"unknown":"未提供／不確定","regular":"仍有聯絡","occasional":"偶爾聯絡","none":"完全沒有聯絡"},"work":{"W01":"正在找工作，想知道求職是否順利","W02":"已獲錄取或已有明確任職機會，想知道任職後的吉凶","W03":"目前已有工作，想知道未來發展趨勢"},"employment":{"unemployed":"目前待業，正在尋找工作","employed":"目前在職，希望尋找下一份工作"}};
  const gender=$('qimenAIGender'),stage=$('qimenAIStage'),relation=$('qimenAIRelation'),partner=$('qimenAIPartnerGender'),contact=$('qimenAIContact'),work=$('qimenAIWorkType'),employment=$('qimenAIEmployment');
  const controls=[gender,stage,relation,partner,contact,work,employment];
@@ -1911,19 +1944,18 @@ const QimenAI=(()=>{
  window.addEventListener('storage',e=>{if(e.key===null||e.key===sessionKey||e.key==='divinationhub-auth-event')clearDiagnostics();});
  window.addEventListener('pagehide',clearDiagnostics);
  const validMeta=m=>m&&typeof m.traceId==='string'&&/^AI-\d{8}-\d{4}-[A-F0-9]{6}$/.test(m.traceId)&&Array.isArray(m.primaryPalaces)&&m.primaryPalaces.every(p=>['past','current','future'].includes(p.role)&&Number.isInteger(p.luoshu)&&p.luoshu>=1&&p.luoshu<=9);
- const diagnosticNote='成功解讀會自動累積於此分頁；完整私人診斷僅供已登入的管理員批量下載，重新整理或登出後不保留私人診斷，請先下載。';
  const storageKey='dh.qimen.ai.readings.v1';
  const labels={current:'現在／時干宮綜合解讀',past:'過去',future:'未來',summary:'綜合總結'};
- const modeLabel=m=>m==='single'?'單宮斷':'三宮斷';
+ const publicText=t=>String(t).replace(/單宮斷|三宮斷/g,'占卜');
  const count=body=>(body.match(/\p{Script=Han}/gu)||[]).length;
  const validSections=(sections,m)=>{const ids=m==='single'?['current']:['past','current','future','summary'];return Array.isArray(sections)&&sections.length===ids.length&&sections.every((s,i)=>s&&s.id===ids[i]&&typeof s.body==='string'&&s.body.trim()&&s.body.length<=24000);};
  function validRecord(r){return r&&['01','02','03','04','05'].includes(r.questionId)&&['single','triple'].includes(r.mode)&&typeof r.title==='string'&&typeof r.datetime==='string'&&typeof r.region==='string'&&typeof r.savedAt==='string'&&typeof r.chart==='string'&&validSections(r.sections,r.mode);}
- try{const old=JSON.parse(sessionStorage.getItem(storageKey)||'[]');if(Array.isArray(old))records=old.filter(validRecord);}catch{notice.textContent='瀏覽器無法讀取暫存；請在關閉或重新整理前下載紀錄。';}
- function save(){try{sessionStorage.setItem(storageKey,JSON.stringify(records));notice.textContent=diagnosticNote;}catch{notice.textContent='暫存空間不足或不可用，紀錄仍在目前頁面；請立即下載 TXT，勿重新整理。';}}
- function sync(){renderWizard();run.disabled=busy||!input||step!=='review'||!contextValue();q.disabled=busy;controls.forEach(el=>el.disabled=busy);runText.textContent=busy?'AI 解讀中…':'AI 解讀';spinner.hidden=!busy;run.setAttribute('aria-busy',String(busy));one.disabled=selected<0;all.disabled=!records.length;clear.disabled=busy||(!records.length&&!failures.length);}
+ try{const old=JSON.parse(sessionStorage.getItem(storageKey)||'[]');if(Array.isArray(old))records=old.filter(validRecord);}catch{notice.hidden=false;notice.textContent='無法讀取暫存紀錄。';}
+ function save(){try{sessionStorage.setItem(storageKey,JSON.stringify(records));notice.textContent="";notice.hidden=true;}catch{notice.hidden=false;notice.textContent='暫存不可用，請先下載 TXT。';}}
+ function sync(){renderWizard();run.disabled=busy||!input||step!=='review'||!contextValue();q.disabled=busy;controls.forEach(el=>el.disabled=busy);runText.textContent=busy?'AI 解讀中…':'AI 解讀';spinner.hidden=!busy;run.setAttribute('aria-busy',String(busy));one.disabled=selected<0;history.hidden=selected<0&&!failures.length&&notice.hidden;clear.disabled=busy||(!records.length&&!failures.length);}
  function begin(){input=null;chartText='';sync();if(!busy)status.textContent='正在排盤，請稍候。';}
  function publicChart(c){if(!c)return '';const keys=['地區','經度','真太陽時','節氣','三元','局數','四柱','旬首','旬空','馬星','值符','值使','值符落宮'];const lines=keys.map(k=>k+'：'+String(c.info?.[k]??'—'));for(const p of c.palaces||[]){lines.push('',`${p.name??''} ${p.luoshu??''}宮｜${p.dir??''}｜${p.wuxing??''}`,`天盤：${p.tian??'—'}｜地盤：${p.di??'—'}｜隱干：${p.hiddenStem??'—'}`,`九星：${p.xing??'—'}｜八門：${p.men??'—'}｜八神：${p.shen??'—'}`,`原始盤面標記：${p.hasKong?'旬空 ':''}${p.hasMa?'馬星':''}`);for(const [label,k] of [['天地盤克應',p.keying],['隱干克應',p.hiddenKeying]])if(k?.type==='matched')lines.push(label+'：'+[k.label,k.name,k.text].filter(Boolean).join('｜'));}return lines.join('\n');}
- function accept(v,c){input=Object.freeze({...v});chartText=publicChart(c);sync();if(!busy)status.textContent='依序選擇占卜情境，即可進行 AI 解讀。';}
+ function accept(v,c){input=Object.freeze({...v});chartText=publicChart(c);sync();if(!busy)status.textContent='';}
  function node(tag,value,cls){const n=document.createElement(tag);n.textContent=value;if(cls)n.className=cls;return n;}
  function readingText(body){
   const root=node('div','','qimenReading');
@@ -1957,19 +1989,18 @@ const QimenAI=(()=>{
   return root;
  }
  function total(r){return r.sections.reduce((n,s)=>n+count(s.body),0);}
- function sectionLabel(r,s){return r.mode==='single'?'單宮斷綜合解讀':s.id==='current'?'現在':labels[s.id];}
- function show(i){const r=records[i];if(!r)return;selected=i;result.replaceChildren();result.append(node('h3',r.title),node('p',r.datetime.replace('T',' ')+'｜'+r.region+'｜'+modeLabel(r.mode),'qimenAIMeta'));for(const s of r.sections){if(r.mode==='triple')result.append(node('h3',sectionLabel(r,s)));result.append(r.mode==='single'?readingText(s.body):node('p',s.body));}result.hidden=false;refresh();}
- function refresh(){ $('qimenAIHistoryCount').textContent=records.length;details.hidden=!records.length;list.replaceChildren();records.forEach((r,i)=>{const li=document.createElement('li'),btn=node('button',`${i+1}. ${r.title}｜${modeLabel(r.mode)}｜${r.datetime.replace('T',' ')}｜${total(r)} 字`);btn.type='button';btn.setAttribute('aria-current',String(i===selected));btn.addEventListener('click',()=>show(i));li.append(btn);list.append(li);});sync();}
- function format(r,i,includeDiagnostic=false){const lines=[`========== 第 ${i+1} 筆 ==========`,`題目：${r.title}`,`解盤方式：${modeLabel(r.mode)}`,`起盤時間（UTC+8）：${r.datetime.replace('T',' ')}`,`地區：${r.region}`,`解讀完成時間（ISO）：${r.savedAt}`,`正文中文字數：${total(r)}`,''];if(validMeta(r.meta)){const names={past:'過去',current:'現在／時干',future:'未來'};lines.push('AI 通道：'+(r.meta.channel||'未回傳'),'追蹤編號：'+r.meta.traceId,'中央解讀耗時（毫秒）：'+r.meta.durationMs,'實際提示詞字元數（含全盤專業背景）：'+r.meta.promptChars,'實際判讀宮位：'+r.meta.primaryPalaces.map(p=>names[p.role]+' '+p.luoshu+'宮').join('、'),'');const qc=r.meta.qualityCheck;if(qc?.version===1)lines.push('盤象引用檢查：'+(qc.referenceCheck==='passed'?'通過':qc.referenceCheck==='partial'?'部分核對（證據標記缺漏，待人工審查）':'未確認'),'語義及解盤品質：待人工審查','中央請求次數：'+String(qc.centralCalls),'');}else lines.push('AI 通道及實際取宮：舊版紀錄未提供','');lines.push('【AI 解讀全文】');for(const s of r.sections)lines.push(`--- ${sectionLabel(r,s)}（${count(s.body)} 字）---`,s.body,'');if(r.chart)lines.push('【起盤時公開盤面資料（原始標記，非後台有效格局判定）】',r.chart,'');if(includeDiagnostic){const d=diagnostics.get(r);if(d&&authToken()&&authToken()===diagnosticOwner){lines.push('【私人診斷｜實際送往 AI 中央的完整提示詞（含九宮親授資料、有效格局、應期及取宮資訊）】',d.prompt,'','【AI 中央回傳的原始文章 JSON】',d.rawModelReply,'');if(Array.isArray(d.evidenceReceipts))lines.push('【私人診斷｜段落證據引用紀錄】',JSON.stringify(d.evidenceReceipts,null,2),'');if(Array.isArray(d.referenceWarnings)&&d.referenceWarnings.length)lines.push('【私人診斷｜引用及克應使用警告（不等同語義錯誤）】',JSON.stringify(d.referenceWarnings,null,2),'');}else lines.push('【私人診斷】未取得（未登入管理員、舊版紀錄或重新整理後的紀錄）。請在管理員登入後重新解讀並立即下載。','');}return lines.join('\n');}
- function download(items,filename,includeDiagnostic=false){const text='一念奇門｜AI 占卜解讀'+(includeDiagnostic?'測試紀錄（可能包含私人親授資料，請勿公開）':'')+'\n共 '+items.length+' 筆\n\n'+items.map(({r,i})=>format(r,i,includeDiagnostic)).join('\n\n');const url=URL.createObjectURL(new Blob(['\uFEFF',text],{type:'text/plain;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);}
+ function sectionLabel(r,s){return r.mode==='single'?'占卜解讀':s.id==='current'?'現在':labels[s.id];}
+ function show(i){const r=records[i];if(!r)return;selected=i;result.replaceChildren();result.append(node('h3',r.title),node('p',r.datetime.replace('T',' ')+'｜'+r.region,'qimenAIMeta'));for(const s of r.sections){if(r.mode==='triple')result.append(node('h3',sectionLabel(r,s)));result.append(r.mode==='single'?readingText(publicText(s.body)):node('p',publicText(s.body)));}result.hidden=false;refresh();}
+ function refresh(){sync();}
+ function format(r){const lines=['一念奇門｜AI 占卜解讀','題目：'+r.title,'起盤時間（UTC+8）：'+r.datetime.replace('T',' '),'地區：'+r.region,'','【AI 解讀全文】'];for(const section of r.sections){if(r.mode==='triple')lines.push(sectionLabel(r,section));lines.push(publicText(section.body),'');}if(r.chart)lines.push('【起盤資料】',r.chart,'');return lines.join('\n');}
+ function download(r){const url=URL.createObjectURL(new Blob(['\uFEFF',format(r)],{type:'text/plain;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='qimen_'+r.questionId+'_'+stamp()+'.txt';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);}
  const stamp=()=>new Date().toISOString().replace(/[:.]/g,'-');
  failureDownload.addEventListener('click',()=>{if(!authToken()||authToken()!==diagnosticOwner){clearDiagnostics();return;}if(!failures.length)return;const text='一念奇門｜AI 失敗私人診斷（請勿公開）\n共 '+failures.length+' 筆\n\n'+failures.map((f,i)=>['========== 第 '+(i+1)+' 筆 ==========','題目：'+f.title,'起盤時間：'+f.datetime,'地區：'+f.region,'錯誤：'+f.error,'追蹤編號：'+f.diagnostic.traceId,'驗收錯誤代碼：'+f.diagnostic.failureCode,'AI 通道：'+(f.diagnostic.channel||'未取得'),'原始回覆截斷：'+String(f.diagnostic.rawTruncated),'判讀宮位：'+JSON.stringify(f.diagnostic.primaryPalaces),'【實際提示詞】',f.diagnostic.prompt,'【原始 AI 回覆】',f.diagnostic.rawModelReply??'未取得'].join('\n')).join('\n\n');const url=URL.createObjectURL(new Blob(['\uFEFF',text],{type:'text/plain;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='qimen_AI_失敗'+failures.length+'筆_'+stamp()+'.txt';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);});
- one.addEventListener('click',()=>{if(selected>=0)download([{r:records[selected],i:selected}],`qimen_${records[selected].questionId}_${records[selected].mode}_${stamp()}.txt`);});
- all.addEventListener('click',()=>{if(records.length){if(authToken()!==diagnosticOwner)clearDiagnostics();download(records.map((r,i)=>({r,i})),`qimen_AI_全部${records.length}筆_${stamp()}.txt`,true);}});
+ one.addEventListener('click',()=>{if(selected>=0)download(records[selected]);});
  clear.addEventListener('click',()=>{if(busy||(!records.length&&!failures.length)||!window.confirm('確定清除本分頁所有解讀紀錄？請先下載需要保留的 TXT。'))return;clearDiagnostics();records=[];selected=-1;result.replaceChildren();result.hidden=true;save();refresh();status.textContent='紀錄已清除，可繼續解讀。';});
  run.addEventListener('click',async()=>{
   const context=contextValue();if(busy||!input||!context||step!=='review')return;
-  const v={...input,questionId:q.value,mode:'single',context},title=q.options[q.selectedIndex].textContent+'｜'+contextLabel(context,q.value),capturedChart=chartText;busy=true;sync();status.textContent='AI 正在綜合盤面及專業背景解讀，請勿重複點擊。';
+  const v={...input,questionId:q.value,mode:'single',context},title=q.options[q.selectedIndex].textContent+'｜'+contextLabel(context,q.value),capturedChart=chartText;busy=true;sync();status.textContent='AI 解讀中…';
   const token=authToken();if(token!==diagnosticOwner)clearDiagnostics();
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),220000);
   try{
@@ -1983,7 +2014,7 @@ const QimenAI=(()=>{
     throw Error(typeof d.error==='string'?d.error:'AI 解讀失敗。');
    }
    if(d.questionId!==v.questionId||d.mode!==v.mode||JSON.stringify(d.context)!==JSON.stringify(v.context)||d.datetime!==v.datetime||d.region!==v.region||!validSections(d.sections,v.mode))throw Error('AI 回覆與本次盤面不符。');
-   const rec={...v,title,savedAt:new Date().toISOString(),chart:capturedChart,sections:d.sections.map(s=>({id:s.id,body:s.body})),...(validMeta(d.meta)?{meta:d.meta}:{})};records.push(rec);if(token&&token===authToken()&&token===diagnosticOwner&&d.diagnostic?.version===1&&typeof d.diagnostic.prompt==='string'&&typeof d.diagnostic.rawModelReply==='string')diagnostics.set(rec,d.diagnostic);save();show(records.length-1);status.textContent='解讀完成｜正文約 '+total(rec)+' 個中文字。'+'已自動記錄第 '+records.length+' 筆。';
+   const rec={...v,title,savedAt:new Date().toISOString(),chart:capturedChart,sections:d.sections.map(s=>({id:s.id,body:s.body})),...(validMeta(d.meta)?{meta:d.meta}:{})};records.push(rec);if(token&&token===authToken()&&token===diagnosticOwner&&d.diagnostic?.version===1&&typeof d.diagnostic.prompt==='string'&&typeof d.diagnostic.rawModelReply==='string')diagnostics.set(rec,d.diagnostic);save();show(records.length-1);status.textContent='';
   }catch(e){status.textContent=(e.name==='AbortError'?'AI 解讀逾時，請稍後再試。':String(e.message||'AI 解讀失敗，請重試。'))+(records.length?' 先前紀錄仍保留。':'');}
   finally{clearTimeout(timer);busy=false;sync();}
  });
@@ -1993,7 +2024,7 @@ const QimenAI=(()=>{
   <script>
 // Public UI only. The calculation engine and rule tables remain on Cloudflare Worker.
 const QIMEN_API_URL = 'https://qimen-api.ezgocpu.workers.dev/chart';
-let currentRegion='台北';
+const currentRegion='台北';
 let paipanSeq=0;
 let liveMode=true, chartPending=false, lastLiveSlot=null, lastOffset=0, lastAttempt=0;
 // The input is Beijing/Taipei civil time (UTC+8), regardless of browser timezone.
@@ -2040,7 +2071,7 @@ async function paipan(){
     renderGrid(result.palaces||[]);
     Q42.accept(result,{datetime:timeStr,region:requestRegion});
     QimenAI.accept({datetime:timeStr,region:requestRegion},result);
-    notice.innerHTML=result.notice||'';
+    notice.textContent='';
     if(requestedLive){lastOffset=Number(result.offset)||0;lastLiveSlot=liveSlot(timeStr,lastOffset);}
   }catch(e){
     if(seq!==paipanSeq)return;
@@ -2053,8 +2084,12 @@ async function paipan(){
   }
 }
 function renderInfo(result){
-  const order=['地區','經度','真太陽時','節氣','三元','局數','四柱','旬首','旬空','馬星','值符','值使','值符落宮'];
-  document.getElementById('panInfo').innerHTML=order.map(key=>`<div>${safe(key)}<span>${safe(result.info?.[key]??'—')}</span></div>`).join('');
+  const info=document.getElementById('panInfo');
+  const expanded=info.querySelector('details')?.open||false;
+  const main=['地區','真太陽時','局數','四柱'];
+  const extra=['經度','節氣','三元','旬首','旬空','馬星','值符','值使','值符落宮'];
+  const cell=key=>`<div class="pan-cell" data-key="${safe(key)}">${safe(key)}<span>${safe(result.info?.[key]??'—')}</span></div>`;
+  info.innerHTML=main.map(cell).join('')+`<details class="pan-more"${expanded?' open':''}><summary><span class="pan-expand">更多排盤資訊</span><span class="pan-collapse">收合排盤資訊</span></summary><div class="pan-extra">${extra.map(cell).join('')}</div></details>`;
 }
 function paintWuBuYu(matched){
   document.querySelectorAll('#panInfo .wuBuYuInfo,#palaceGrid .wuBuYuCenter').forEach(el=>el.remove());
@@ -2104,12 +2139,6 @@ document.addEventListener('DOMContentLoaded',()=>{
   document.getElementById('btnPaipan').addEventListener('click',()=>{liveMode=false;paipan();});
   document.getElementById('btnNow').addEventListener('click',()=>{
     liveMode=true;document.getElementById('qTime').value=nowLocalStr();paipan();
-  });
-  document.querySelectorAll('.region-btn').forEach(btn=>{
-    btn.addEventListener('click',()=>{
-      document.querySelectorAll('.region-btn').forEach(b=>b.classList.remove('active'));
-      btn.classList.add('active');currentRegion=btn.dataset.region;if(liveMode)document.getElementById('qTime').value=nowLocalStr();paipan();
-    });
   });
   paipan();
   setInterval(checkLiveChart,10000);
@@ -2244,7 +2273,7 @@ const Q42=(()=>{
  async function post(path,body,t,signal){const r=await fetch(api+path,{method:'POST',headers:{'Content-Type':'application/json',...(t?{Authorization:'Bearer '+t}:{})},body:JSON.stringify(body),cache:'no-store',credentials:'omit',redirect:'error',signal});if(!r.ok){const error=Error('API '+r.status);error.status=r.status;throw error;}return r.json();}
  function accept(result,params){chart=result;input=Object.freeze({...params});summary=null;const captured=chart;summaryController=new AbortController();post('/chart/summary',input,null,summaryController.signal).then(d=>{if(chart===captured&&d?.ok===true){summary=d;paintWuBuYu(d.wuBuYuShi===true);if(selected!==null)paintPatterns();}}).catch(()=>{});}
  function row(title,value,desc){const r=node('div',undefined,'q42-row');r.append(node('span',title,'q42-label'),node('strong',value||'—','q42-value'),node('span',desc||'暫無公開摘要','q42-desc'));return r;}
- function paintPatterns(){const box=$('q42Patterns');box.replaceChildren(node('h3','此宮格局'));const p=chart?.palaces?.find(x=>x.luoshu===selected);if(!p)return;const names=[];if(p.hasKong)names.push('旬空（原始盤面標記）');if(p.hasMa)names.push('馬星');if(summary){for(const k of ['jiudunPatterns','yinPatterns']){const a=summary[k]?.find(x=>x.luoshu===selected)?.names;if(Array.isArray(a))names.push(...a.filter(x=>typeof x==='string'));}if(summary.wuBuYuShi===true)names.push('五不遇時（全盤）');}box.append(node('p',names.length?[...new Set(names)].join('、'):'目前未見上述公開標記'));if(!summary)box.append(node('p','其他公開格局資料尚未取得。','q42-muted'));box.append(node('p','原始標記不等於最終判斷；四害、應月及其他條件完整資料留待管理員查閱。','q42-muted'));}
+ function paintPatterns(){const box=$('q42Patterns');box.replaceChildren(node('h3','此宮格局'));const p=chart?.palaces?.find(x=>x.luoshu===selected);if(!p)return;const names=[];if(p.hasKong)names.push('旬空（原始盤面標記）');if(p.hasMa)names.push('馬星');if(summary){for(const k of ['jiudunPatterns','yinPatterns']){const a=summary[k]?.find(x=>x.luoshu===selected)?.names;if(Array.isArray(a))names.push(...a.filter(x=>typeof x==='string'));}if(summary.wuBuYuShi===true)names.push('五不遇時（全盤）');}box.append(node('p',names.length?[...new Set(names)].join('、'):'目前未見上述公開標記'));if(!summary)box.append(node('p','其他公開格局資料尚未取得。','q42-muted'));}
  function open(n,el){if(!chart||chartPending||!Number.isInteger(n))return;const p=chart.palaces?.find(x=>x.luoshu===n);if(!p)return;close();selected=n;lastFocus=el;el.setAttribute('aria-pressed','true');const d=$('q42Panel');$('q42Title').textContent=p.name.replace(/宮$/,'')+p.luoshu+'宮';$('q42Sub').textContent=`${p.dir||'中央'}・五行屬${p.wuxing||'—'}｜${input.datetime.replace('T',' ')}（${input.region}）`;
  const body=$('q42Basic');body.replaceChildren(node('p',summaries['palace:'+n]||'暫無公開摘要','q42-intro'));
  for(const [title,key,kind] of [['天盤干','tian','stem'],['地盤干','di','stem'],['隱干','hiddenStem','stem'],['九星','xing','star'],['八門','men','door'],['八神','shen','deity']]){if(n===5&&['hiddenStem','xing','men','shen'].includes(key))continue;const val=p[key];if(!val)continue;let normalized=kind==='deity'?({'勾陳':'白虎','朱雀':'玄武','螣蛇':'騰蛇','直符':'值符'}[val]||val):val;let desc=summaries[kind+':'+normalized];if(kind==='star'&&!desc)desc='原盤星曜顯示；有效星曜依後台專業判讀。';body.append(row(title,val,desc));}
