@@ -1888,6 +1888,14 @@ html[data-theme="light"] .dh-unified-tools>a.dh-nav-current{
 @media(max-width:900px){#qimenQuota{padding:9px 10px;margin-bottom:8px}#qimenQuota .qm-quota-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}#qimenQuota .qm-quota-cell{padding:7px 8px}#qimenQuota .qm-quota-cell small{font-size:.72rem}#qimenTool .toolbar.qm-chart-toolbar{padding:8px;gap:5px}}
 @media(max-width:350px){#qimenQuota .qm-quota-cell small{font-size:.67rem}#qimenTool .toolbar.qm-chart-toolbar #btnNow,#qimenTool .toolbar.qm-chart-toolbar #qmCustomToggle{font-size:.76rem}#qimenTool .toolbar.qm-chart-toolbar .qm-chart-custom #btnPaipan{padding:6px;font-size:.76rem}}
 </style>
+<style id="qimen-rwd01g">
+#qimenQuota .qm-quota-cell{min-height:80px}
+#qimenQuota .qm-quota-cell .qm-quota-cycle{font-size:.65rem;line-height:1.45;color:#c6bdaf}
+#qimenTool .toolbar.qm-chart-toolbar .qm-chart-custom .field:first-child{grid-column:1/-1;grid-row:1}
+#qimenTool .toolbar.qm-chart-toolbar .qm-chart-custom .qm-ju-field{grid-column:1;grid-row:2}
+#qimenTool .toolbar.qm-chart-toolbar .qm-chart-custom #btnPaipan{grid-column:2;grid-row:2}
+#qmManualJu{font:inherit;font-size:16px;color:#eef4fb;background:#0d1421;color-scheme:dark;border:1px solid rgba(133,162,198,.2);border-radius:10px;min-height:44px;width:100%;padding:8px;box-sizing:border-box}
+</style>
 </head>
 <body class="dh-qimen-member">
   <header class="page-topbar">
@@ -1928,10 +1936,10 @@ html[data-theme="light"] .dh-unified-tools>a.dh-nav-current{
     <section id="qimenQuota" aria-labelledby="qimenQuotaTitle">
       <div class="qm-quota-head"><h2 id="qimenQuotaTitle">我的使用額度</h2><button class="qm-quota-refresh" type="button" disabled title="額度功能尚未啟用">更新額度 ↻</button></div>
       <div class="qm-quota-grid">
-        <div class="qm-quota-cell"><small>免費排盤</small><strong>—</strong></div>
-        <div class="qm-quota-cell qm-quota-shared"><small>會員共用工具額度</small><strong>—</strong></div>
-        <div class="qm-quota-cell"><small>免費 AI 解讀</small><strong>—</strong></div>
-        <div class="qm-quota-cell qm-quota-shared"><small>會員共用 AI 額度</small><strong>—</strong><a class="qm-quota-purchase" href="pricing.html">加購方案 ↗</a></div>
+        <div class="qm-quota-cell"><small>免費排盤</small><strong>— / — 次</strong><small class="qm-quota-cycle">每 — 天補充，不累積</small></div>
+        <div class="qm-quota-cell qm-quota-shared"><small>會員共用工具額度</small><strong>— 次</strong></div>
+        <div class="qm-quota-cell"><small>免費 AI 解讀</small><strong>— / — 次</strong><small class="qm-quota-cycle">每 — 天補充，不累積</small></div>
+        <div class="qm-quota-cell qm-quota-shared"><small>會員共用 AI 額度</small><strong>— 次</strong><a class="qm-quota-purchase" href="pricing.html">加購方案 ↗</a></div>
       </div>
       <p class="qm-quota-note">額度尚未啟用</p>
     </section>
@@ -1952,6 +1960,7 @@ html[data-theme="light"] .dh-unified-tools>a.dh-nav-current{
         </div>
         <div id="qmCustomTime" class="qm-chart-custom" hidden>
           <div class="field"><label for="qTime">起局時間（UTC+8）</label><input type="datetime-local" id="qTime" step="1"></div>
+          <div class="field qm-ju-field"><label for="qmManualJu">局數</label><select id="qmManualJu"><option value="">拆補局（自動）</option><option value="1">陽遁一局</option><option value="2">陽遁二局</option><option value="3">陽遁三局</option><option value="4">陽遁四局</option><option value="5">陽遁五局</option><option value="6">陽遁六局</option><option value="7">陽遁七局</option><option value="8">陽遁八局</option><option value="9">陽遁九局</option><option value="-1">陰遁一局</option><option value="-2">陰遁二局</option><option value="-3">陰遁三局</option><option value="-4">陰遁四局</option><option value="-5">陰遁五局</option><option value="-6">陰遁六局</option><option value="-7">陰遁七局</option><option value="-8">陰遁八局</option><option value="-9">陰遁九局</option></select></div>
           <button class="btn" id="btnPaipan" type="button">起局</button>
         </div>
       </div>
@@ -2135,7 +2144,7 @@ const QimenAI=(()=>{
     }
     throw Error(typeof d.error==='string'?d.error:'AI 解讀失敗。');
    }
-   if(d.questionId!==v.questionId||d.mode!==v.mode||JSON.stringify(d.context)!==JSON.stringify(v.context)||d.datetime!==v.datetime||d.region!==v.region||!validSections(d.sections,v.mode))throw Error('AI 回覆與本次盤面不符。');
+   if(d.questionId!==v.questionId||d.mode!==v.mode||JSON.stringify(d.context)!==JSON.stringify(v.context)||d.datetime!==v.datetime||d.region!==v.region||d.manualJu!==v.manualJu||!validSections(d.sections,v.mode))throw Error('AI 回覆與本次盤面不符。');
    const rec={...v,title,savedAt:new Date().toISOString(),chart:capturedChart,sections:d.sections.map(s=>({id:s.id,body:s.body})),...(validMeta(d.meta)?{meta:d.meta}:{})};records.push(rec);if(token&&token===authToken()&&token===diagnosticOwner&&d.diagnostic?.version===1&&typeof d.diagnostic.prompt==='string'&&typeof d.diagnostic.rawModelReply==='string')diagnostics.set(rec,d.diagnostic);save();show(records.length-1);status.textContent='';
   }catch(e){status.textContent=(e.name==='AbortError'?'AI 解讀逾時，請稍後再試。':String(e.message||'AI 解讀失敗，請重試。'))+(records.length?' 先前紀錄仍保留。':'');}
   finally{clearTimeout(timer);busy=false;sync();}
@@ -2149,11 +2158,11 @@ const QIMEN_API_URL = 'https://qimen-api.ezgocpu.workers.dev/chart';
 const currentRegion='台北';
 let paipanSeq=0;
 let liveMode=true, chartPending=false, lastLiveSlot=null, lastOffset=0, lastAttempt=0;
-let qmAppliedTime='';
+let qmAppliedTime='', qmAppliedJu=undefined;
 function qmToggleCustom(open){
   const panel=document.getElementById('qmCustomTime'),button=document.getElementById('qmCustomToggle');
   panel.hidden=!open;button.setAttribute('aria-expanded',String(open));button.textContent=open?'自選起局時間 ▴':'自選起局時間 ▾';
-  if(open)document.getElementById('qTime').value=qmAppliedTime||nowLocalStr();
+  if(open){document.getElementById('qTime').value=qmAppliedTime||nowLocalStr();document.getElementById('qmManualJu').value=qmAppliedJu===undefined?'':String(qmAppliedJu);}
 }
 function qmChartState(text,state,time){
   const status=document.getElementById('qmChartStatus');status.textContent=text;status.dataset.state=state;
@@ -2187,6 +2196,9 @@ async function paipan(){
   QimenAI.begin();
   const requestRegion=currentRegion;
   const requestedLive=liveMode;
+  const juValue=requestedLive?'':document.getElementById('qmManualJu').value;
+  const manualJu=juValue===''?undefined:Number(juValue);
+  const params={datetime:timeStr,region:requestRegion,...(manualJu!==undefined?{manualJu}:{})};
   chartPending=true;lastAttempt=Date.now();
   const info=document.getElementById('panInfo');
   const notice=document.getElementById('noticeBar');
@@ -2195,17 +2207,18 @@ async function paipan(){
   try{
     const response=await fetch(QIMEN_API_URL,{
       method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({datetime:timeStr,region:requestRegion})
+      body:JSON.stringify(params)
     });
     const result=await response.json();
     if(seq!==paipanSeq)return;
     if(!response.ok||!result.ok)throw new Error(result.error||`HTTP ${response.status}`);
+    if(result.manualJu!==manualJu)throw new Error('指定局數與排盤服務不符，請確認後台已更新。');
     renderInfo(result);
     renderGrid(result.palaces||[]);
-    Q42.accept(result,{datetime:timeStr,region:requestRegion});
-    QimenAI.accept({datetime:timeStr,region:requestRegion},result);
+    Q42.accept(result,params);
+    QimenAI.accept(params,result);
     notice.textContent='';
-    qmAppliedTime=timeStr;
+    qmAppliedTime=timeStr;qmAppliedJu=manualJu;
     qmChartState(requestedLive?'網頁已依目前時間自動起局':'已依指定時間起局','ok',qmAppliedTime);
     if(requestedLive){lastOffset=Number(result.offset)||0;lastLiveSlot=liveSlot(timeStr,lastOffset);}
   }catch(e){
@@ -2213,7 +2226,7 @@ async function paipan(){
     info.innerHTML=`<div style="color:#e07b7b">排盤錯誤：${safe(e.message||'API 無法連線')}</div>`;
     document.getElementById('palaceGrid').innerHTML='';
     notice.textContent='無法連線至排盤服務，請稍後重試。';
-    qmAppliedTime='';qmChartState('起局失敗，請重試','error','');
+    qmAppliedTime='';qmAppliedJu=undefined;qmChartState('起局失敗，請重試','error','');
     if(requestedLive)lastLiveSlot=null;
   }finally{
     if(seq===paipanSeq)chartPending=false;
