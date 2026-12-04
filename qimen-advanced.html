@@ -1670,6 +1670,18 @@ html[data-theme="light"] .dh-unified-tools>a.dh-nav-current{
 @media(max-width:600px){#qimenAIResult .qimenReading{margin-top:16px;font-size:1rem}#qimenAIResult .qimenReadingBlock{padding:14px 13px;margin-bottom:13px;border-radius:8px}#qimenAIResult .qimenReadingHeading{font-size:1.05em}#qimenAIResult .qimenReadingBlock p{line-height:1.8}#qimenAIResult .qimenReadingBlock .qimenReadingOriginal{padding:9px 10px}}
 
 </style>
+<style id="qimen-ai-consultation-style">
+/* Display-only consultation note; follows a visible AI result, never exported. */
+#qimenAIResult[hidden] + #qimenAIConsultation{display:none!important}
+#qimenAIConsultation{box-sizing:border-box;max-width:52rem;margin:14px auto 0;padding:14px 16px;border:1px solid #9a794c66;border-radius:10px;background:#29242b;text-align:left;overflow-wrap:anywhere}
+#qimenAIConsultation h3{margin:0 0 7px;color:#efd097;font-size:1rem;font-weight:700;line-height:1.6}
+#qimenAIConsultation p{margin:0;color:#d6c9b8;font-size:.88rem;line-height:1.8}
+#qimenAIConsultation .qimenConsultationLink{margin-top:7px;text-align:right}
+#qimenAIConsultation a{display:inline;color:#e5bd78;background:transparent;border:0;padding:0;font-size:.88rem;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+#qimenAIConsultation a:hover{color:#ffe2b0}
+#qimenAIConsultation a:focus-visible{outline:2px solid #e5bd78;outline-offset:3px}
+@media(max-width:600px){#qimenAIConsultation{padding:11px 10px;margin-top:12px}}
+</style>
 <style id="qimen-rwd-01">
 /* RWD-01 | Presentation only. Reuse Q42 palace details and existing AI wizard. */
 @media (max-width: 900px) {
@@ -1995,6 +2007,11 @@ html[data-theme="light"] .dh-unified-tools>a.dh-nav-current{
   <p id="qimenAIFee" hidden aria-live="polite">正在查詢 AI 解讀額度…</p>
   <p id="qimenAIStatus" role="status" aria-live="polite">請先完成排盤，再選擇占卜題目。</p>
   <article id="qimenAIResult" hidden aria-label="AI 解讀結果"></article>
+  <aside id="qimenAIConsultation" aria-labelledby="qimenAIConsultationTitle">
+    <h3 id="qimenAIConsultationTitle">奇門遁甲的應用遠不止於此</h3>
+    <p>目前 AI 占卜僅開放感情與工作兩大類型，解讀內容亦屬初步分析。真正的奇門遁甲專業解盤，仍需結合命理知識、實戰經驗及問事者的實際情況綜合判斷。若有更深入的問事需求，建議尋求白星奇老師的真人專業諮詢。</p>
+    <p class="qimenConsultationLink"><a href="https://app.soul-treasure.net/qimen-consultation-service" target="_blank" rel="noopener noreferrer">白星奇｜專業奇門占卜諮詢 ↗</a></p>
+  </aside>
   <section id="qimenAIHistory" aria-label="解讀操作" hidden>
     <div id="qimenAIActions"><button type="button" id="qimenAIDownloadOne" disabled>下載解讀 TXT</button><button type="button" id="qimenAIClear" disabled>清除紀錄</button><button type="button" id="qimenAIDownloadFailures" hidden disabled>失敗診斷下載 TXT（管理員）</button></div>
     <p id="qimenAIHistoryNotice" role="status" hidden></p>
@@ -2130,7 +2147,7 @@ const QimenAI=(()=>{
  function sectionLabel(r,s){return r.mode==='single'?'占卜解讀':s.id==='current'?'現在':labels[s.id];}
  function show(i){const r=records[i];if(!r)return;selected=i;result.replaceChildren();result.append(node('h3',r.title),node('p',r.datetime.replace('T',' ')+'｜'+r.region,'qimenAIMeta'));for(const s of r.sections){if(r.mode==='triple')result.append(node('h3',sectionLabel(r,s)));result.append(r.mode==='single'?readingText(publicText(s.body)):node('p',publicText(s.body)));}result.hidden=false;refresh();}
  function refresh(){sync();}
- function format(r){const lines=['一念奇門｜AI 占卜解讀','題目：'+r.title,'起盤時間（UTC+8）：'+r.datetime.replace('T',' '),'地區：'+r.region,'','【AI 解讀全文】'];for(const section of r.sections){if(r.mode==='triple')lines.push(sectionLabel(r,section));lines.push(publicText(section.body),'');}if(r.chart)lines.push('【起盤資料】',r.chart,'');return lines.join('\n');}
+ function format(r){const lines=['一念奇門｜AI 占卜解讀','題目：'+r.title,'起盤時間（UTC+8）：'+r.datetime.replace('T',' '),'地區：'+r.region,'','【AI 解讀全文】'];for(const section of r.sections){if(r.mode==='triple')lines.push(sectionLabel(r,section));lines.push(publicText(section.body),'');}return lines.join('\n');}
  function download(r){const url=URL.createObjectURL(new Blob(['\uFEFF',format(r)],{type:'text/plain;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='qimen_'+r.questionId+'_'+stamp()+'.txt';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);}
  const stamp=()=>new Date().toISOString().replace(/[:.]/g,'-');
  failureDownload.addEventListener('click',()=>{if(!authToken()||authToken()!==diagnosticOwner){clearDiagnostics();return;}if(!failures.length)return;const text='一念奇門｜AI 失敗私人診斷（請勿公開）\n共 '+failures.length+' 筆\n\n'+failures.map((f,i)=>['========== 第 '+(i+1)+' 筆 ==========','題目：'+f.title,'起盤時間：'+f.datetime,'地區：'+f.region,'錯誤：'+f.error,'追蹤編號：'+f.diagnostic.traceId,'驗收錯誤代碼：'+f.diagnostic.failureCode,'AI 通道：'+(f.diagnostic.channel||'未取得'),'原始回覆截斷：'+String(f.diagnostic.rawTruncated),'判讀宮位：'+JSON.stringify(f.diagnostic.primaryPalaces),'【實際提示詞】',f.diagnostic.prompt,'【原始 AI 回覆】',f.diagnostic.rawModelReply??'未取得'].join('\n')).join('\n\n');const url=URL.createObjectURL(new Blob(['\uFEFF',text],{type:'text/plain;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='qimen_AI_失敗'+failures.length+'筆_'+stamp()+'.txt';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);});
