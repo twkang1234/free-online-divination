@@ -388,6 +388,17 @@ html[data-member-auth="guest"] #memberWelcomeLogin{margin:0 auto;max-width:640px
  .member-guest-gifts{padding:14px 12px}
 }
 </style>
+
+<style>
+/* Member issue dropdown: one shared operation panel. */
+#signalGrid{grid-template-columns:minmax(0,1fr)!important}
+#signalGrid .signal-top{display:flex;align-items:center;gap:10px}
+#signalGrid .signal-top label{flex:none}
+#issueToolSelect{flex:1;min-width:0;width:100%;max-width:440px;min-height:40px}
+#signalGrid .signal-meta{white-space:normal;overflow:visible;text-overflow:clip}
+#signalGrid .signal-meta:empty{display:none}
+@media(max-width:600px){#signalGrid .signal-card{grid-template-columns:minmax(0,1fr)!important;grid-template-areas:'top' 'status' 'buttons' 'meta'!important}#signalGrid .signal-switch{justify-content:stretch}#signalGrid .signal-choice{flex:1;min-height:40px}#issueToolSelect{max-width:none}}
+</style>
 </head>
 <body>
 <header class="topbar" aria-label="會員中心手機版導覽"><div class="top-inner">
@@ -482,59 +493,14 @@ html[data-member-auth="guest"] #memberWelcomeLogin{margin:0 auto;max-width:640px
     <div id="issueNotice" class="notice warn" role="status" aria-live="polite">正在檢查異常回報功能……</div>
     <div id="maintenanceBanner" class="signal-maintenance" role="status" aria-live="polite" hidden><strong>站長維修中</strong><span id="maintenanceText"></span></div>
     <div class="signal-grid" id="signalGrid">
-      <div class="signal-card is-unknown" data-tool="bazi">
-        <div class="signal-top"><span class="signal-name">八字排盤</span><span class="signal-sub">你的回報狀態</span></div>
+      <div class="signal-card is-unknown" id="issueSelectedCard" data-tool="bazi">
+        <div class="signal-top"><label class="signal-name" for="issueToolSelect">選擇工具</label><select class="field" id="issueToolSelect"><option value="bazi">八字排盤</option><option value="tarot">塔羅占卜</option><option value="yijing">易經占卜</option><option value="cezi">測字問事</option><option value="wuxing">五行查詢</option><option value="numerology">生命靈數</option><option value="qimen" disabled>奇門遁甲（尚未開放回報）</option><option value="liuyao" disabled>六爻占卜（尚未開放回報）</option></select></div>
         <div class="signal-status"><span class="light off" aria-hidden="true"></span><strong class="signal-status-text status-unknown">狀態尚未連線</strong></div>
         <div class="signal-meta">正在檢查回報系統……</div>
-        <div class="signal-switch" role="group" aria-label="八字排盤異常回報狀態">
+        <div class="signal-switch" role="group" aria-label="選定工具異常回報狀態">
           <button type="button" class="signal-choice normal" data-health-state="normal" aria-pressed="false" disabled><span class="choice-dot" aria-hidden="true"></span>正常／已恢復</button>
           <button type="button" class="signal-choice issue" data-health-state="issue" aria-pressed="false" disabled><span class="choice-dot" aria-hidden="true"></span>回報問題</button>
         </div><div class="signal-footnote">回報服務尚未啟用</div>
-      </div>
-      <div class="signal-card is-unknown" data-tool="tarot">
-        <div class="signal-top"><span class="signal-name">塔羅占卜</span><span class="signal-sub">你的回報狀態</span></div>
-        <div class="signal-status"><span class="light off" aria-hidden="true"></span><strong class="signal-status-text status-unknown">狀態尚未連線</strong></div>
-        <div class="signal-meta">正在檢查回報系統……</div>
-        <div class="signal-switch" role="group" aria-label="塔羅占卜異常回報狀態">
-          <button type="button" class="signal-choice normal" data-health-state="normal" aria-pressed="false" disabled><span class="choice-dot" aria-hidden="true"></span>正常／已恢復</button>
-          <button type="button" class="signal-choice issue" data-health-state="issue" aria-pressed="false" disabled><span class="choice-dot" aria-hidden="true"></span>回報問題</button>
-        </div><div class="signal-footnote">回報服務尚未啟用</div>
-      </div>
-      <div class="signal-card is-unknown" data-tool="yijing">
-        <div class="signal-top"><span class="signal-name">易經占卜</span><span class="signal-sub">你的回報狀態</span></div>
-        <div class="signal-status"><span class="light off" aria-hidden="true"></span><strong class="signal-status-text status-unknown">狀態尚未連線</strong></div>
-        <div class="signal-meta">正在檢查回報系統……</div>
-        <div class="signal-switch" role="group" aria-label="易經占卜異常回報狀態">
-          <button type="button" class="signal-choice normal" data-health-state="normal" aria-pressed="false" disabled><span class="choice-dot" aria-hidden="true"></span>正常／已恢復</button>
-          <button type="button" class="signal-choice issue" data-health-state="issue" aria-pressed="false" disabled><span class="choice-dot" aria-hidden="true"></span>回報問題</button>
-        </div><div class="signal-footnote">回報服務尚未啟用</div>
-      </div>
-      <div class="signal-card is-unknown" data-tool="cezi">
-        <div class="signal-top"><span class="signal-name">測字問事</span><span class="signal-sub">你的回報狀態</span></div>
-        <div class="signal-status"><span class="light off" aria-hidden="true"></span><strong class="signal-status-text status-unknown">狀態尚未連線</strong></div>
-        <div class="signal-meta">正在檢查回報系統……</div>
-        <div class="signal-switch" role="group" aria-label="測字問事異常回報狀態">
-          <button type="button" class="signal-choice normal" data-health-state="normal" aria-pressed="false" disabled><span class="choice-dot" aria-hidden="true"></span>正常／已恢復</button>
-          <button type="button" class="signal-choice issue" data-health-state="issue" aria-pressed="false" disabled><span class="choice-dot" aria-hidden="true"></span>回報問題</button>
-        </div><div class="signal-footnote">回報服務尚未啟用</div>
-      </div>
-      <div class="signal-card is-unknown" data-tool="wuxing" aria-label="五行查詢會員異常回報">
-        <div class="signal-top"><span class="signal-name">五行查詢</span><span class="signal-sub">你的回報狀態</span></div>
-        <div class="signal-status"><span class="light off" aria-hidden="true"></span><strong class="signal-status-text status-unknown">狀態尚未連線</strong></div>
-        <div class="signal-meta">正在檢查回報系統……</div>
-        <div class="signal-switch" role="group" aria-label="五行查詢異常回報狀態">
-          <button type="button" class="signal-choice normal" data-health-state="normal" aria-pressed="false" disabled><span class="choice-dot" aria-hidden="true"></span>正常／已恢復</button>
-          <button type="button" class="signal-choice issue" data-health-state="issue" aria-pressed="false" disabled><span class="choice-dot" aria-hidden="true"></span>回報問題</button>
-        </div><div class="signal-footnote">回報服務尚未啟用</div>
-      </div>
-      <div class="signal-card is-unknown" data-tool="numerology" aria-label="生命靈數會員異常回報">
-        <div class="signal-top"><span class="signal-name">生命靈數</span><span class="signal-sub">你的回報狀態</span></div>
-        <div class="signal-status"><span class="light off" aria-hidden="true"></span><strong class="signal-status-text status-unknown">狀態尚未連線</strong></div>
-        <div class="signal-meta">正在向伺服器確認回報狀態……</div>
-        <div class="signal-switch" role="group" aria-label="生命靈數異常回報狀態">
-          <button type="button" class="signal-choice normal" data-health-state="normal" aria-pressed="false" disabled><span class="choice-dot" aria-hidden="true"></span>正常／已恢復</button>
-          <button type="button" class="signal-choice issue" data-health-state="issue" aria-pressed="false" disabled><span class="choice-dot" aria-hidden="true"></span>回報問題</button>
-        </div><div class="signal-footnote">後端確認後開放操作</div>
       </div>
     </div>
     <p class="signal-note">這裡顯示的是你的回報狀態，不代表工具一定正常；回報資料只供站長查看。</p>
@@ -1264,14 +1230,22 @@ function syncGuestLanding(){
   }
   function renderLights(){
     const hasBackend=Array.isArray(lightData?.lights),preview=healthPreviewMode&&!hasBackend;
-    const maintenanceList=[];
-    for(const tool of tools){
-      const row=document.querySelector(`[data-tool="${tool}"]`);
+    const maintenanceList=(lightData?.lights||[]).filter(serverMaintenance).map(r=>toolNames[r.tool]||r.tool);
+    const picker=$('issueToolSelect');
+    for(const option of picker.options){
+      const label=toolNames[option.value];
+      if(!label)continue;
+      const item=lightItem(option.value);
+      const status=serverMaintenance(item)?'｜維修中':(preview?previewHealth[option.value]:item?.reported)?'｜已回報':'';
+      option.textContent=label+status;
+    }
+    for(const tool of [picker.value]){
+      const row=$('issueSelectedCard');
+      row.dataset.tool=tool;
       // 本機 HTML 只示範外觀，正式站點的全部六種工具必須以 Worker 回傳的 canToggle 為準。
       const r=lightItem(tool),adminMaint=serverMaintenance(r),previewSupported=preview&&Object.prototype.hasOwnProperty.call(previewHealth,tool),known=!!r||previewSupported;
       const reported=previewSupported?!!previewHealth[tool]:!!r?.reported;
       const maintenance=!!adminMaint;
-      if(maintenance)maintenanceList.push(toolNames[tool]);
       const online=!!(profile()&&toggleSupported(r)),canSwitch=(online||previewSupported)&&!maintenance&&!issueBusy.has(tool);
       const light=row.querySelector('.light'),name=row.querySelector('.signal-status-text'),meta=row.querySelector('.signal-meta'),note=row.querySelector('.signal-footnote');
       row.classList.remove('is-planned');row.classList.toggle('is-unknown',!known);row.classList.toggle('is-normal',known&&!reported&&!maintenance);row.classList.toggle('is-reported',known&&reported&&!maintenance);row.classList.toggle('is-maintenance',maintenance);
@@ -1666,7 +1640,8 @@ function syncGuestLanding(){
     $('memberAnnouncementToggle').addEventListener('click',()=>{const root=$('memberAnnouncement'),toggle=$('memberAnnouncementToggle');const expanded=root.classList.toggle('is-expanded');toggle.setAttribute('aria-expanded',String(expanded));toggle.textContent=expanded?'收合公告 ↑':'展開完整公告 ↓';});
     for(const tile of document.querySelectorAll('[data-page]'))tile.addEventListener('click',()=>navigate(tile.dataset.page));for(const b of document.querySelectorAll('[data-back]'))b.addEventListener('click',()=>navigate('home'));
     for(const tab of document.querySelectorAll('[data-member-record-tab]'))tab.addEventListener('click',()=>switchHomeRecordTab(tab.dataset.memberRecordTab));
-    for(const tool of tools){const row=document.querySelector(`[data-tool="${tool}"]`);for(const button of row.querySelectorAll('[data-health-state]'))button.addEventListener('click',()=>changeHealthState(tool,button.dataset.healthState))}
+    $('issueToolSelect').addEventListener('change',renderLights);
+    for(const button of $('issueSelectedCard').querySelectorAll('[data-health-state]'))button.addEventListener('click',()=>changeHealthState($('issueToolSelect').value,button.dataset.healthState));
     $('baziRefresh').addEventListener('click',loadBazi);
     $('chatForm').addEventListener('submit',sendChat);$('chatText').addEventListener('input',()=>{$('chatCounter').textContent=[...$('chatText').value].length+' / 500 字';$('chatSend').disabled=!chatData?.open||!$('chatText').value.trim()||(chatData.messages||[]).filter(m=>m.role==='member').length>=6});$('chatThreadSelect').addEventListener('change',()=>{selectedChatId=Number($('chatThreadSelect').value)||null;refreshMemberChat()});
     $('logout').addEventListener('click',async()=>{
