@@ -36,6 +36,11 @@ body{margin:0;background:#07090d;color:var(--text);font-family:system-ui,-apple-
 .tool-cards{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;padding:16px 18px 18px}
 .tool-card small{display:block;margin-top:7px;color:var(--muted);font-size:.68rem}
 .payment-summary{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;padding:16px 18px 12px}.payment-types{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;padding:0 18px 18px}.payment-type-card small{display:block;margin-top:7px;color:var(--muted);font-size:.68rem}.subline{display:block;margin-top:4px;color:var(--muted);font-size:.68rem}.payment-table{min-width:980px}
+.payment-history{margin:10px 18px 16px;border:1px solid var(--line);border-radius:12px}
+.payment-history[hidden],#recentPaymentDetails[hidden]{display:none}
+.payment-history summary{padding:12px 14px;cursor:pointer;font-size:.82rem;font-weight:750;color:#e9dfc5}
+.payment-history .table-wrap{border-top:1px solid var(--line)}
+.payment-history-note{margin:8px 14px;color:var(--muted);font-size:.74rem}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:17px}
 .card span{display:block;color:var(--muted);font-size:.76rem;margin-bottom:9px}
 .card strong{font-size:1.65rem;color:#f3e6bf}
@@ -892,7 +897,7 @@ td.muted{color:var(--muted)}
         </div>
       </div>
 
-      <div class="table-wrap">
+      <div class="table-wrap" id="recentPaymentDetails" hidden>
         <table class="payment-table">
           <thead>
             <tr>
@@ -908,6 +913,26 @@ td.muted{color:var(--muted)}
           <tbody id="paymentRows"></tbody>
         </table>
       </div>
+      <details class="payment-history" id="paymentHistory" hidden>
+        <summary>歷史付款紀錄（<span id="paymentHistoryCount">0 筆</span>）</summary>
+        <p class="payment-history-note" id="paymentHistoryLimit" hidden>明細沿用系統最近 200 筆付款的查詢範圍。</p>
+        <div class="table-wrap">
+          <table class="payment-table">
+            <thead>
+              <tr>
+                <th>類型</th>
+                <th>商品／方案</th>
+                <th>金額</th>
+                <th>金流</th>
+                <th>會員</th>
+                <th>交易編號</th>
+                <th>付款時間</th>
+              </tr>
+            </thead>
+            <tbody id="paymentHistoryRows"></tbody>
+          </table>
+        </div>
+      </details>
       <details id="shopUnconfirmedDetails" style="margin:12px 18px 16px;border:1px solid #354554;border-radius:12px;padding:12px 14px" hidden>
         <summary style="cursor:pointer;color:#e9cc85;font-weight:750">需要核對的付款訂單：<span id="shopUnconfirmedCount">0</span> 筆（尚未確認是否扣款，不計入營收）</summary>
         <div class="table-wrap" style="margin-top:10px"><table style="min-width:700px">
@@ -1018,16 +1043,18 @@ function fmt(t){
   return Number.isNaN(d.getTime())?t:d.toLocaleString('zh-TW',{timeZone:'Asia/Taipei',hour12:false});
 }
 
-function fmtPaymentTime(t){
-  if(!t)return'—';
-  const raw=String(t).trim();
-  const normalized=/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(raw)
-    ? raw.replace(' ','T')+'Z'
-    : raw;
-  const d=new Date(normalized);
-  return Number.isNaN(d.getTime())?raw:d.toLocaleString('zh-TW',{timeZone:'Asia/Taipei',hour12:false});
+function parsePaymentTime(t){
+  const raw=String(t??'').trim();
+  // 資料庫較舊的無時區時間為 UTC。顯示時再轉為台灣時間。
+  const utcWithoutZone=/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}(?:\.\d+)?$/.test(raw);
+  return Date.parse(utcWithoutZone?raw.replace(' ','T')+'Z':raw);
 }
 
+function fmtPaymentTime(t){
+  if(!t)return'—';
+  const time=parsePaymentTime(t);
+  return Number.isNaN(time)?String(t).trim():new Date(time).toLocaleString('zh-TW',{timeZone:'Asia/Taipei',hour12:false});
+}
 
 // === Central quota configuration admin editor ===
 const DH_QC_SERVICES=[['bazi','tool','八字｜排盤'],['bazi','ai','八字｜AI 解讀'],['tarot','tool','塔羅｜抽牌'],['tarot','ai','塔羅｜AI 解讀'],['yijing','tool','易經｜起卦'],['yijing','ai','易經｜AI 解卦'],['cezi','tool','測字｜深度測字'],['cezi','ai','測字｜AI 解讀'],['wuxing','tool','五行｜站內查詢'],['wuxing','ai','五行｜AI 解讀'],['numerology','tool','生命靈數｜計算'],['numerology','ai','生命靈數｜AI 解讀'],['qimen','ai','奇門｜AI 解讀']];
@@ -1268,6 +1295,8 @@ function productLabel(p){
 let adminActivePage='dashboard';
 function showLogin(message=''){
   adminActivePage='dashboard';
+  updatePaymentDetails([],0);
+  $('paymentHistory').open=false;
   $('loginCard').hidden=false;
   $('dashboard').hidden=true;
   $('refreshBtn').hidden=true;
@@ -1357,8 +1386,73 @@ function normalizeUsageKey(tool,event){
   return `${t}/${e}`;
 }
 
+const PAYMENT_RECENT_MS=72*60*60*1000;
+let paymentDetailEntries=[];
+let paymentDetailTotal=0;
+let paymentExpiryTimer;
+
+function updatePaymentDetails(rows,total){
+  paymentDetailEntries=(Array.isArray(rows)?rows:[])
+    .map(row=>({row,paidAt:parsePaymentTime(row.paidAt)}))
+    .sort((a,b)=>(Number.isFinite(b.paidAt)?b.paidAt:-Infinity)-(Number.isFinite(a.paidAt)?a.paidAt:-Infinity));
+  paymentDetailTotal=Number(total)||0;
+  renderPaymentDetails();
+}
+
+function paymentDetailRow(p){
+  return `
+      <tr>
+        <td>${esc(purposeLabel(p.purpose))}</td>
+        <td>
+          ${esc(productLabel(p))}
+          ${p.productCode?`<span class="subline">${esc(p.productCode)}</span>`:''}
+        </td>
+        <td class="amount">${esc(money(p.amount,p.currency))}</td>
+        <td>${esc(providerLabel(p.provider))}</td>
+        <td>${esc(p.memberEmail||'—')}</td>
+        <td>
+          ${esc(p.providerTradeNo||'—')}
+          ${p.merchantOrderNo?`<span class="subline">訂單：${esc(p.merchantOrderNo)}</span>`:''}
+        </td>
+        <td class="muted">${esc(fmtPaymentTime(p.paidAt))}</td>
+      </tr>
+    `;
+}
+
+function renderPaymentDetails(){
+  clearTimeout(paymentExpiryTimer);
+  const now=Date.now();
+  const recent=[];
+  const history=[];
+  let nextExpiry=Infinity;
+  for(const {row,paidAt} of paymentDetailEntries){
+    const expiry=paidAt+PAYMENT_RECENT_MS;
+    if(paidAt<=now&&now<expiry){
+      recent.push(row);
+      nextExpiry=Math.min(nextExpiry,expiry);
+    }else{
+      history.push(row);
+    }
+  }
+  $('paymentRows').innerHTML=recent.map(paymentDetailRow).join('');
+  $('recentPaymentDetails').hidden=!recent.length;
+  $('paymentHistoryRows').innerHTML=history.map(paymentDetailRow).join('');
+  $('paymentHistory').hidden=!history.length;
+  const limited=paymentDetailTotal>paymentDetailEntries.length;
+  $('paymentHistoryCount').textContent=(limited?'已載入 ':'')+history.length+' 筆';
+  $('paymentHistoryLimit').hidden=!limited;
+  if(Number.isFinite(nextExpiry)){
+    paymentExpiryTimer=setTimeout(renderPaymentDetails,Math.max(0,nextExpiry-Date.now()));
+  }
+}
+
+document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden&&paymentDetailEntries.length)renderPaymentDetails();
+});
+
 async function loadStats(){
-  if(!token())return showLogin();
+  const session=token();
+  if(!session)return showLogin();
 
   $('status').textContent='讀取中…';
   $('status').classList.remove('error');
@@ -1366,10 +1460,11 @@ async function loadStats(){
   try{
     const r=await fetch(API_BASE+'/admin/stats',{
       method:'GET',
-      headers:{Authorization:'Bearer '+token(),Accept:'application/json'}
+      headers:{Authorization:'Bearer '+session,Accept:'application/json'}
     });
 
     const j=await r.json().catch(()=>null);
+    if(token()!==session)return;
 
     if(r.status===401){
       setToken('');
@@ -1438,23 +1533,7 @@ async function loadStats(){
     $('purchaseMonthAmount').textContent=money(s.purchaseMonthAmount);
     $('purchasePaidCount').textContent=Number(s.purchasePaidCount||0);
 
-    $('paymentRows').innerHTML=(s.recentPayments||[]).map(p=>`
-      <tr>
-        <td>${esc(purposeLabel(p.purpose))}</td>
-        <td>
-          ${esc(productLabel(p))}
-          ${p.productCode?`<span class="subline">${esc(p.productCode)}</span>`:''}
-        </td>
-        <td class="amount">${money(p.amount,p.currency)}</td>
-        <td>${esc(providerLabel(p.provider))}</td>
-        <td>${esc(p.memberEmail||'—')}</td>
-        <td>
-          ${esc(p.providerTradeNo||'—')}
-          ${p.merchantOrderNo?`<span class="subline">訂單：${esc(p.merchantOrderNo)}</span>`:''}
-        </td>
-        <td class="muted">${fmtPaymentTime(p.paidAt)}</td>
-      </tr>
-    `).join('')||'<tr><td colspan="7" class="muted">目前還沒有成功付款紀錄。</td></tr>';
+    updatePaymentDetails(s.recentPayments,s.paymentPaidCount);
 
     // 未核對訂單顯示在已付款清單下方，不混入成功營收。
     const pendingShop=s.unconfirmedShopOrders||[];
