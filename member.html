@@ -483,7 +483,7 @@ html[data-member-auth="guest"] #memberWelcomeLogin{margin:0 auto;max-width:640px
     <div id="maintenanceBanner" class="signal-maintenance" role="status" aria-live="polite" hidden><strong>站長維修中</strong><span id="maintenanceText"></span></div>
     <div class="signal-grid" id="signalGrid">
       <div class="signal-card is-unknown" id="issueSelectedCard" data-tool="bazi">
-        <div class="signal-top"><label class="signal-name" for="issueToolSelect">選擇工具</label><select class="field" id="issueToolSelect"><option value="bazi">八字排盤</option><option value="tarot">塔羅占卜</option><option value="yijing">易經占卜</option><option value="cezi">測字問事</option><option value="wuxing">五行查詢</option><option value="numerology">生命靈數</option><option value="qimen" disabled>奇門遁甲（尚未開放回報）</option><option value="liuyao" disabled>六爻占卜（尚未開放回報）</option></select></div>
+        <div class="signal-top"><label class="signal-name" for="issueToolSelect">選擇工具</label><select class="field" id="issueToolSelect"><option value="bazi">八字排盤</option><option value="tarot">塔羅占卜</option><option value="yijing">易經占卜</option><option value="cezi">測字問事</option><option value="wuxing">五行查詢</option><option value="numerology">生命靈數</option><option value="qimen">奇門遁甲</option><option value="liuyao">六爻占卜</option></select></div>
         <div class="signal-status"><span class="light off" aria-hidden="true"></span><strong class="signal-status-text status-unknown">狀態尚未連線</strong></div>
         <div class="signal-meta">正在檢查回報系統……</div>
         <div class="signal-switch" role="group" aria-label="選定工具異常回報狀態">
@@ -733,9 +733,9 @@ html[data-member-auth="guest"] #memberWelcomeLogin{margin:0 auto;max-width:640px
   const AUTH_KEY='divinationhub-bazi-google-credential';
   const GOOGLE_CLIENT_ID='421861771663-dp080cp717b88fi928s484dbmpaq07v3.apps.googleusercontent.com';
   const $=id=>document.getElementById(id);
-  const tools=['bazi','tarot','yijing','cezi','wuxing','numerology'];
+  const tools=['bazi','tarot','yijing','cezi','wuxing','numerology','qimen','liuyao'];
   const recordPageTools=['bazi','tarot','yijing','cezi'];
-  const toolNames={bazi:'八字排盤',tarot:'塔羅占卜',yijing:'易經占卜',cezi:'測字問事',wuxing:'五行查詢',numerology:'生命靈數'};
+  const toolNames={bazi:'八字排盤',tarot:'塔羅占卜',yijing:'易經占卜',cezi:'測字問事',wuxing:'五行查詢',numerology:'生命靈數',qimen:'奇門遁甲',liuyao:'六爻占卜'};
   // Explicit return query overrides referrer. Never allow off-site redirects.
   function safeMemberReturn(input){
     try {
@@ -815,7 +815,7 @@ function syncGuestLanding(){
   let googleReady=false,currentView='home',sessionKey='',baziRecords=[],lightData=null,chatData=null,selectedChatId=null;
   let memberChatReadSeq=0,memberChatPolling=false,memberChatVisualKey='';
   const healthPreviewMode=location.protocol==='file:'; // 只在本機 HTML 外觀預覽，絕不送回報
-  const previewHealth={bazi:false,tarot:false,yijing:false,cezi:false,wuxing:false,numerology:false};
+  const previewHealth=Object.fromEntries(tools.map(tool=>[tool,false]));
   let issueBusy=new Set();
   let previousMaintenance=false;
   function textNode(tag,content,cls=''){const el=document.createElement(tag);if(cls)el.className=cls;el.textContent=String(content??'');return el}
@@ -1226,7 +1226,7 @@ function syncGuestLanding(){
     for(const tool of [picker.value]){
       const row=$('issueSelectedCard');
       row.dataset.tool=tool;
-      // 本機 HTML 只示範外觀，正式站點的全部六種工具必須以 Worker 回傳的 canToggle 為準。
+      // 本機 HTML 只示範外觀，正式站點以 Worker 回傳的 canToggle 為準。
       const r=lightItem(tool),adminMaint=serverMaintenance(r),previewSupported=preview&&Object.prototype.hasOwnProperty.call(previewHealth,tool),known=!!r||previewSupported;
       const reported=previewSupported?!!previewHealth[tool]:!!r?.reported;
       const maintenance=!!adminMaint;
