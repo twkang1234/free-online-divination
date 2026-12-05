@@ -906,7 +906,21 @@ td.muted{color:var(--muted)}
 
     <section class="section">
       <div class="section-head"><h2>會員名單</h2><span id="updatedAt"></span></div>
-      <div class="table-wrap">
+      <div class="member-usage-body" style="padding-bottom:0">
+        <div class="member-usage-controls">
+          <div class="member-usage-periods" role="group" aria-label="會員名單檢視">
+            <button type="button" id="dhActivityRecent" aria-pressed="true">原有名單</button>
+            <button type="button" id="dhActivityTop" aria-pressed="false">活躍度前 25 名</button>
+          </div>
+        </div>
+      </div>
+      <div id="dhActivityPanel" class="member-usage-body" hidden style="display:none">
+        <div class="member-usage-note">最近 30 天（含今天，台灣時間）。成功使用工具或 AI 的日期才計為活躍日；同日只算一天。至少 3 天，先依活躍天數、再依工具與 AI 成功次數排序，最多 25 人；排除站長及指定測試信箱。既有統計照常運作，未記錄的資料無法回推。</div>
+        <div class="member-usage-controls"><button type="button" class="btn secondary" id="dhActivityReload">重新查詢</button><span class="member-usage-status" id="dhActivityStatus" role="status" aria-live="polite"></span></div>
+        <div class="table-wrap" id="dhActivityRows"></div>
+        <div class="member-usage-detail" id="dhActivityDetail" hidden></div>
+      </div>
+      <div class="table-wrap" id="dhActivityRecentList">
         <table style="min-width:0">
           <thead><tr><th>名稱</th><th>Email</th><th>加入日期</th></tr></thead>
           <tbody id="memberRows"></tbody>
@@ -1256,6 +1270,7 @@ function showLogin(message=''){
   loggingIn=false;
   lastAttempt='';
   if($('memberUsagePanel')){$('memberUsagePanel').open=false;$('memberUsageResults').textContent='展開後才查詢排行榜資料。';$('memberUsageDetail').hidden=true;}
+  resetDhActivity();
   setTimeout(()=>$('passwordInput')?.focus(),0);
 }
 
@@ -1587,6 +1602,66 @@ async function loadDhFeatureAnalytics(){
 $('memberFeaturePanel')?.addEventListener('toggle',()=>{if($('memberFeaturePanel').open)void loadDhFeatureAnalytics();else dhFeatureSeq++});
 for(const id of ['dhFeaturePeriod','dhFeatureTool','dhFeatureAction'])$(id)?.addEventListener('change',loadDhFeatureAnalytics);
 $('dhFeatureReload')?.addEventListener('click',loadDhFeatureAnalytics);
+
+
+// 會員名單的獨立活躍度檢視，原有名單及上方排行不變。
+let dhActivitySeq=0,dhActivityDetailSeq=0,dhActivityMembers=[];
+function resetDhActivity(){
+ dhActivitySeq++;dhActivityDetailSeq++;dhActivityMembers=[];
+ $('dhActivityRecent').setAttribute('aria-pressed','true');$('dhActivityTop').setAttribute('aria-pressed','false');
+ $('dhActivityPanel').hidden=true;$('dhActivityPanel').style.display='none';$('dhActivityRecentList').hidden=false;
+ $('dhActivityRows').textContent='';$('dhActivityStatus').textContent='';$('dhActivityDetail').hidden=true;$('dhActivityDetail').textContent='';
+}
+function dhActivityIsOpen(){return !$('dhActivityPanel').hidden&&!!token()}
+async function loadDhActivity(){
+ if(!dhActivityIsOpen())return;
+ const seq=++dhActivitySeq;dhActivityDetailSeq++;dhActivityMembers=[];
+ $('dhActivityDetail').hidden=true;$('dhActivityDetail').textContent='';
+ const host=$('dhActivityRows'),status=$('dhActivityStatus');
+ host.textContent='正在查詢活躍會員…';status.textContent='';
+ try{
+  const r=await usageAdminRequest('/admin/member-activity/top');
+  if(seq!==dhActivitySeq||!dhActivityIsOpen())return;
+  dhActivityMembers=r.rows||[];
+  status.textContent=r.since+' ～ '+r.today+'｜顯示 '+dhActivityMembers.length+' 人（最多 25 人）';
+  host.innerHTML=dhActivityMembers.length?`<table style="min-width:790px"><thead><tr><th>排名</th><th>會員</th><th>加入日期</th><th>活躍天數</th><th>工具使用</th><th>AI 成功</th><th>詳細</th></tr></thead><tbody>${dhActivityMembers.map((m,i)=>`<tr><td>${i+1}</td><td>${esc(m.name||'—')}<small class="muted" style="display:block;overflow-wrap:anywhere">${esc(m.email||'')}</small></td><td class="muted">${fmt(m.createdAt)}</td><td><strong style="color:#a5dcb8">${Number(m.activeDays||0)} 天</strong></td><td>${Number(m.castCount||0)}</td><td>${Number(m.aiCount||0)}</td><td><button class="btn secondary" type="button" data-dh-active-index="${i}">查看</button></td></tr>`).join('')}</tbody></table>`:'目前沒有符合條件的會員。';
+  for(const b of host.querySelectorAll('[data-dh-active-index]'))b.addEventListener('click',()=>showDhActivityMember(Number(b.dataset.dhActiveIndex)));
+ }catch(e){if(seq===dhActivitySeq&&dhActivityIsOpen()){host.textContent='查詢失敗：'+e.message;status.textContent='請重新查詢。'}}
+}
+async function showDhActivityMember(index){
+ const m=dhActivityMembers[index];if(!m||!dhActivityIsOpen())return;
+ const seq=++dhActivityDetailSeq,el=$('dhActivityDetail');
+ el.hidden=false;
+ el.innerHTML=`<div class="detail-title"><h3>${esc(m.name||'會員')}｜${esc(m.email||'')}</h3><button type="button" class="btn secondary" data-dh-activity-close>收合明細</button></div>
+ <div class="member-usage-note">近30天：活躍 <strong>${Number(m.activeDays)} 天</strong>｜工具使用 ${Number(m.castCount)} 次｜AI 成功 ${Number(m.aiCount)} 次｜最近使用 ${fmt(m.lastUsedAt)}</div>
+ <strong>一、工具使用統計</strong><div class="table-wrap"><table><thead><tr><th>工具</th><th>使用次數</th><th>章節瀏覽</th><th>AI 成功</th></tr></thead><tbody>${(m.tools||[]).map(t=>`<tr><td>${esc(usageToolNames[t.tool]||t.tool)}</td><td>${Number(t.castCount)}</td><td>${Number(t.viewCount)}</td><td>${Number(t.aiCount)}</td></tr>`).join('')}</tbody></table></div>
+ <div class="member-usage-note">AI 次數沿用不同來源按工具取最大值的保守口徑，避免重複加總。</div>
+ <strong>二、常用細部功能（最多 250 組）</strong><div class="table-wrap" data-dh-activity-features>正在查詢功能紀錄…</div>
+ <strong>三、AI 提問紀錄（最近 80 筆）</strong><div class="member-usage-note">僅顯示已記錄的成功提問；自訂原文保留期限 180 天，未接入的工具或舊資料不作推測。</div><div data-dh-activity-questions>正在查詢 AI 提問…</div>`;
+ const f=el.querySelector('[data-dh-activity-features]'),q=el.querySelector('[data-dh-activity-questions]');
+ el.querySelector('[data-dh-activity-close]').addEventListener('click',()=>{dhActivityDetailSeq++;el.hidden=true;el.textContent=''});
+ el.scrollIntoView({block:'nearest'});
+ const valid=()=>seq===dhActivityDetailSeq&&dhActivityIsOpen()&&!el.hidden;
+ const qs='?sub='+encodeURIComponent(m.googleSub)+'&period=30days';
+ await Promise.all([
+  usageAdminRequest('/admin/member-features/member'+qs).then(r=>{
+   if(!valid())return;
+   f.innerHTML=r.rows?.length?`<table><thead><tr><th>工具</th><th>功能</th><th>事件</th><th>次數</th></tr></thead><tbody>${r.rows.map(x=>`<tr><td>${esc(usageToolNames[x.tool]||x.tool)}</td><td>${esc(dhFeatureLabel(x.tool,x.feature))}</td><td>${esc(dhFeatureActionLabel(x.action))}</td><td>${Number(x.total||0)}</td></tr>`).join('')}</tbody></table>`:'尚無功能紀錄（需完整模式）。';
+  }).catch(e=>{if(valid())f.textContent='查詢功能失敗：'+e.message}),
+  usageAdminRequest('/admin/ai-questions/member'+qs).then(r=>{
+   if(!valid())return;
+   q.innerHTML=r.rows?.length?r.rows.map(x=>`<div class="aiq-line"><small>${esc(usageToolNames[x.tool]||x.tool)}｜${esc(aiqSourceName(x.source))}｜${fmt(x.createdAt)}</small><strong>${esc(x.presetLabel||aiqCategoryName(x.category)||'自行輸入')}</strong>${x.questionText?`<div class="question">${esc(x.questionText)}</div>`:''}</div>`).join(''):'這段期間沒有可查詢的 AI 題目紀錄。';
+  }).catch(e=>{if(valid())q.textContent='查詢 AI 提問失敗：'+e.message})
+ ]);
+}
+$('dhActivityRecent').addEventListener('click',resetDhActivity);
+$('dhActivityTop').addEventListener('click',()=>{
+ if(!token())return;
+ $('dhActivityRecent').setAttribute('aria-pressed','false');$('dhActivityTop').setAttribute('aria-pressed','true');
+ $('dhActivityRecentList').hidden=true;$('dhActivityPanel').hidden=false;$('dhActivityPanel').style.display='';
+ loadDhActivity();
+});
+$('dhActivityReload').addEventListener('click',loadDhActivity);
 
 let memberUsagePeriod='today',memberUsageRequestSeq=0;
 function usageStatus(message='',error=false){const e=$('memberUsageStatus');e.textContent=message;e.classList.toggle('error',error)}
