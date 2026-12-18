@@ -1421,7 +1421,7 @@ body.wx-tool-started #wxIntroHero,body.wx-tool-started #wxSeoKnowledge,body.wx-t
     <div class="eyebrow">FIVE ELEMENTS · PERSONAL ELEMENT CALCULATOR</div>
     <h1 id="wxPageTitle"><span class="wx-title-line">免費五行屬性查詢</span><span class="wx-title-divider" aria-hidden="true">｜</span><span class="wx-title-line">線上五行計算器</span></h1>
     <div class="wx-hero-slogan">查自己五行屬什麼、缺什麼 · 專業AI解讀</div>
-    <p class="lead">輸入國曆或農曆出生年月日與時辰，查詢五行屬性與五行缺什麼，透過雷達圖了解金木水火土的分布。提供三篇免費站內基礎解讀；工作、愛情與財運可使用 AI 深度解讀。五行查詢和 AI 解讀每日提供免費額度，實際可用次數以頁面顯示為準。</p>
+    <p class="lead">免費五行查詢，輸入國曆或農曆出生年月日與時辰，依八字查自己五行屬什麼、五行缺什麼，透過雷達圖了解金木水火土分布。提供性格、調和方向及 AI 深度解讀，每日享免費查詢及 AI 解讀額度，實際次數以頁面顯示為準。</p>
     <div class="chips"><span class="chip">✦ 五行屬性查詢</span><span class="chip">✦ 五行雷達圖</span><span class="chip">✦ 五行旺衰補缺</span><span class="chip">✦ 專業AI解讀</span></div>
     <a class="cta" id="wxStartLookup" href="#calculator">開始免費五行查詢 ↓</a>
     <p class="wx-hero-fine">五行查詢及 AI 解讀的實際可用額度以頁面顯示為準。</p><nav class="wx9-hero-links" aria-label="五行查表"><a href="#five-elements-table">五行查詢表</a><a href="#five-elements-cycles">五行相生相剋表</a></nav>
@@ -2452,7 +2452,7 @@ $('wxAiSaveBirthBottom').addEventListener('click',()=>{
 $('wxAiBackReading').addEventListener('click',()=>wxSetView('reading'));
 $('wxAiNewQuestion').addEventListener('click',()=>{const open=$('wxAiComposer').hidden;wxShowAiComposer(open);if(open)requestAnimationFrame(()=>{$('wxAiComposer').scrollIntoView({behavior:'smooth',block:'start'})})});
 
-function showChart(c){wxFeatureViewed.clear();wxReadSerial++;wxSectionMap.clear();chart=c;wxAiSessionId='';wxAiTurn=0;$('wxAiMessages').replaceChildren();wxAiUpdateTurnNav();wxAiSyncPreserveUI();$('wxAiConversation').hidden=true;wxShowAiComposer(true);wxAiUpdateUI();$('report').hidden=true;$('wxReadingLayout').hidden=true;$('wxExperience').hidden=false;wxSetView('reading',{scroll:false});wxAiUserInteracted=false;wxAiSetCategory('career',false);renderChart(chart);wxUpdateTopicLocks();if(member)void wxRefreshSectionStatus();$('wxTemporaryTools').hidden=!(new URLSearchParams(location.search).get('wxdebug')==='1');$('result').scrollIntoView({behavior:'smooth',block:'start'})}
+function showChart(c){document.body.classList.add('wx-tool-started');wxFeatureViewed.clear();wxReadSerial++;wxSectionMap.clear();chart=c;wxAiSessionId='';wxAiTurn=0;$('wxAiMessages').replaceChildren();wxAiUpdateTurnNav();wxAiSyncPreserveUI();$('wxAiConversation').hidden=true;wxShowAiComposer(true);wxAiUpdateUI();$('report').hidden=true;$('wxReadingLayout').hidden=true;$('wxExperience').hidden=false;wxSetView('reading',{scroll:false});wxAiUserInteracted=false;wxAiSetCategory('career',false);renderChart(chart);wxUpdateTopicLocks();if(member)void wxRefreshSectionStatus();$('wxTemporaryTools').hidden=!(new URLSearchParams(location.search).get('wxdebug')==='1');$('result').scrollIntoView({behavior:'smooth',block:'start'})}
 let running=false;
 async function requestAndRender(birth,topic=null,onAccepted=null){
  if(running||wxAiDiscardPending)return;
@@ -2567,7 +2567,6 @@ $('wxMemberMenuToggle').addEventListener('click',()=>{const p=$('wxMemberPopover
 document.addEventListener('click',e=>{if(!e.target.closest('.wx-member-tools')){$('wxMemberPopover').hidden=true;$('wxMemberMenuToggle').setAttribute('aria-expanded','false')}});
 /* SEO introduction is initially available and disappears only after a visitor enters the tool. */
 function wxBeginTool({scroll=true}={}){
- document.body.classList.add('wx-tool-started');
  if(scroll)requestAnimationFrame(()=>{$('calculator').scrollIntoView({behavior:'smooth',block:'start'})});
 }
 function wxShowIntroduction(){
@@ -2577,7 +2576,7 @@ function wxShowIntroduction(){
 $('wxStartLookup').addEventListener('click',e=>{e.preventDefault();wxBeginTool({scroll:true})});
 document.querySelectorAll('#wxSeoKnowledge [data-wx-start]').forEach(link=>link.addEventListener('click',e=>{e.preventDefault();wxBeginTool({scroll:true})}));
 $('wxRestoreIntro').addEventListener('click',wxShowIntroduction);
-$('calculate').addEventListener('click',()=>{wxBeginTool({scroll:false});clearFail();try{void requestAndRender(makeBirthRequest())}catch(e){fail(e?.message||'無法取得出生資料')}});
+$('calculate').addEventListener('click',()=>{clearFail();try{void requestAndRender(makeBirthRequest())}catch(e){fail(e?.message||'無法取得出生資料')}});
 
 $('solarBtn').addEventListener('click',()=>toggleCalendar('solar'));$('lunarBtn').addEventListener('click',()=>toggleCalendar('lunar'));
 ['year','month','day','leap'].forEach(id=>$(id).addEventListener('change',()=>id==='year'||id==='month'?syncDays():updateCalendarHint()));
